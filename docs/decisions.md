@@ -227,3 +227,16 @@ Hotel = persistent property + current opinion + Hotel photography. Drop Stay tab
 Hotel editor places a visible Photos panel after current review and before cover selector: prominent Add Photos, secure lazy previews, selected-cover label and Photo edit links. Add Photos passes current Hotel to the one existing importer; server validates the target, browser locks Hotel context/identity and exposes the property name. Reuse existing authenticated ingestion/duplicate/cleanup/source/EXIF/GPS/derivative workflow. Admin Hotel photo pagination preserves Hotel filtering.
 
 Global Photos (including explicit Record) and homepage photo selection now filter Travel; Hotel photos are documentation, not normal photography. Singapore/Trip/Location already filter Travel. Hotel photo UUID detail and derivative routes remain valid for Hotel galleries and link back to Hotel. Featured remains Published Nice at Photo level; Hotel Featured does not enter the photography homepage. No performance/cache/derivative architecture rewrite: bounded covers, parallel reads, lazy contextual grids and accurate responsive sizes preserved.
+
+## Public photo collections (2026-11-15)
+
+Photos → Cities → City Gallery uses /photos and /photos/[countryCode]/[citySlug].
+Homepage → Featured Photos retains the editorial opening and recent Nice fallback.
+Singapore → dedicated SG photography through the direct City/Country relationship.
+Hotels → separate hotel archive. Trips → legacy read-only archive.
+
+City covers use published normal photography under existing RLS. Prefer Featured,
+then Nice, editorial position, capture date, creation date and UUID. The invoker
+RPC returns at most 24 cities plus lookahead; covers are loaded in one batched read.
+UUID detail and private derivative delivery remain unchanged. See
+[rollout and incident evidence](public-city-collections.md).

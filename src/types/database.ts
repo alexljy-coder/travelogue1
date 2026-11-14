@@ -508,6 +508,7 @@ export type Database = {
       city_is_singapore: { Args: { p_city_id: string | null; }; Returns: boolean };
       is_admin: { Args: Record<string, never>; Returns: boolean };
       public_archive_covers: { Args: { p_parent_ids: string[] | null; p_kind: string | null; }; Returns: { parent_id: string; photo_id: string }[] };
+      public_city_collections: { Args: { p_offset?: number | null; p_country_code?: string | null; p_city_slug?: string | null; }; Returns: { city_id: string; city_name: string; city_slug: string; country_name: string; country_code: string; photo_id: string }[] };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

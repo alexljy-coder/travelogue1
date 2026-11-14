@@ -46,7 +46,7 @@ const { rows: routines } = await db.query<Routine>(`select p.proname as name, p.
   array(select p.proargnames[k] from generate_subscripts(p.proallargtypes,1) k where p.proargmodes[k] in ('o','t')) as out_names,
   array(select format_type(p.proallargtypes[k],null) from generate_subscripts(p.proallargtypes,1) k where p.proargmodes[k] in ('o','t')) as out_types
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-  where n.nspname='public' and (p.proname in ('is_admin','city_is_singapore','public_archive_covers') or p.proname like 'admin_%') order by p.proname`);
+  where n.nspname='public' and (p.proname in ('is_admin','city_is_singapore','public_archive_covers','public_city_collections') or p.proname like 'admin_%') order by p.proname`);
 const routineType = (type: string): string => type.endsWith('[]') ? `${routineType(type.slice(0,-2))}[]` : type === 'void' ? 'undefined' : typeOf({ data_type: type, is_nullable: 'NO' } as Column);
 output += '    };\n    Views: Record<string, never>;\n    Functions: {\n';
 for (const routine of routines) {

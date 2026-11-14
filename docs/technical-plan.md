@@ -279,3 +279,16 @@ Hotel owns persistent identity/geography/current rating/recommendation flags/rev
 Public /hotels index remains twelve + lookahead, bounded invoker cover-ID RPC and safe batched geography; Hotel detail Nice/Record sections remain 24 + lookahead, parallel reads and safe cover exclusion/fallback. No history reads. Canonical links and metadata use Hotels. Legacy Stays routes are 308, with per-request anonymous Published Hotel resolution for property/visit URLs; no visit lookup. Normal /photos/home explicitly select Travel, while Hotel UUID detail/media stay usable within Hotel gallery. No shared cache, public bucket or source delivery change.
 
 Admin Hotel Photos panel/Add Photos/cover makes the existing importer discoverable. Hotel-targeted imports validate existing UUID, lock context/property, preserve secure server operations and avoid manual ID copying. Hotel deletion still refuses Photo/import references; Photo storage-aware deletion is unchanged. No environment/dependency/CORS configuration changes. See m73-acceptance.md for validation, migration loss/preservation, redirects and rollout.
+
+## Public photo collections (2026-11-15)
+
+Photos → Cities → City Gallery uses /photos and /photos/[countryCode]/[citySlug].
+Homepage → Featured Photos retains the editorial opening and recent Nice fallback.
+Singapore → dedicated SG photography through the direct City/Country relationship.
+Hotels → separate hotel archive. Trips → legacy read-only archive.
+
+City covers use published normal photography under existing RLS. Prefer Featured,
+then Nice, editorial position, capture date, creation date and UUID. The invoker
+RPC returns at most 24 cities plus lookahead; covers are loaded in one batched read.
+UUID detail and private derivative delivery remain unchanged. See
+[rollout and incident evidence](public-city-collections.md).

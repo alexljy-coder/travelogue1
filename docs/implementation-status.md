@@ -382,3 +382,16 @@ See m73-acceptance.md for complete file manifest, data-loss/preservation, schema
 ## City-first photo workflow (2026-11-14)
 
 Normal photo uploads use a batch Country/City picker and Nice/Record review table. City replaces Trip/Location as a publication requirement. Older Trip and Location pages remain a historical archive; their existing photo links and parent visibility checks are retained. Hotel and storage behavior are unchanged. See [rollout and unresolved City audit](city-photo-workflow.md). No hosted changes were made.
+
+## Public photo collections (2026-11-15)
+
+Photos → Cities → City Gallery uses /photos and /photos/[countryCode]/[citySlug].
+Homepage → Featured Photos retains the editorial opening and recent Nice fallback.
+Singapore → dedicated SG photography through the direct City/Country relationship.
+Hotels → separate hotel archive. Trips → legacy read-only archive.
+
+City covers use published normal photography under existing RLS. Prefer Featured,
+then Nice, editorial position, capture date, creation date and UUID. The invoker
+RPC returns at most 24 cities plus lookahead; covers are loaded in one batched read.
+UUID detail and private derivative delivery remain unchanged. See
+[rollout and incident evidence](public-city-collections.md).

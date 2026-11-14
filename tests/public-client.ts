@@ -17,9 +17,9 @@ export function createAnonymousFetch(db: PGlite, requests: string[] = [], key = 
       assert.equal(new Headers(init?.headers).get('authorization'), `Bearer ${key}`);
       const table = url.pathname.split('/').at(-1)!;
       if(url.pathname.includes('/rpc/')) {
-        assert.equal(table,'public_archive_covers');
-        const args=JSON.parse(String(init?.body));requests.push('rpc:public_archive_covers');
-        const operation=pending.then(()=>asRole(db,'anon',null,async()=> (await db.query('select * from public.public_archive_covers($1::uuid[],$2)',[args.p_parent_ids,args.p_kind])).rows));
+        assert.ok(['public_archive_covers','public_city_collections'].includes(table));
+        const args=JSON.parse(String(init?.body));requests.push('rpc:'+table);
+        const operation=pending.then(()=>asRole(db,'anon',null,async()=> (await (table==='public_city_collections' ? db.query('select * from public.public_city_collections($1,$2,$3)',[args.p_offset??0,args.p_country_code??null,args.p_city_slug??null]) : db.query('select * from public.public_archive_covers($1::uuid[],$2)',[args.p_parent_ids,args.p_kind]))).rows));
         pending=operation.then(()=>undefined,()=>undefined);
         return new Response(JSON.stringify(await operation),{headers:{'Content-Type':'application/json'}});
       }

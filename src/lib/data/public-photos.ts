@@ -23,15 +23,15 @@ export function selectHomepagePhotos(featured: PublicPhoto[], recent: PublicPhot
   }).slice(0, limit);
 }
 // Related reads retain anonymous RLS. No review/private-note projection.
-export async function attachContexts(client: SupabaseClient<Database>, photos: PublicPhoto[]): Promise<PhotoWithContext[]> {
+export async function attachContexts(client: SupabaseClient<Database>, photos: PublicPhoto[], includeLegacy = true): Promise<PhotoWithContext[]> {
   if (!photos.length) return [];
   const locationIds = [...new Set(photos.flatMap((p) => p.location_id ? [p.location_id] : []))];
   const hotelIds = [...new Set(photos.flatMap(p => p.hotel_id ? [p.hotel_id] : []))];
   const tripIds = [...new Set(photos.flatMap(p => p.trip_id ? [p.trip_id] : []))];
   const [locations, hotels, trips] = await Promise.all([
-    locationIds.length ? client.from('locations').select('id,name,slug,city_id').in('id',locationIds) : {data:[],error:null},
+    includeLegacy && locationIds.length ? client.from('locations').select('id,name,slug,city_id').in('id',locationIds) : {data:[],error:null},
     hotelIds.length ? client.from('hotels').select('id,name,slug,city_id').in('id',hotelIds) : {data:[],error:null},
-    tripIds.length ? client.from('trips').select('id,title,slug').in('id',tripIds) : {data:[],error:null},
+    includeLegacy && tripIds.length ? client.from('trips').select('id,title,slug').in('id',tripIds) : {data:[],error:null},
   ]);
   if (locations.error || hotels.error || trips.error) throw new Error('Public context unavailable.');
   const cityIds = [...new Set([...photos.flatMap(p=>p.city_id ? [p.city_id] : []), ...(locations.data ?? []).map((l) => l.city_id),...(hotels.data??[]).map(h=>h.city_id)])];
@@ -67,4 +67,13 @@ export async function indexCovers(client: SupabaseClient<Database>, ids: string[
   if(photos.error) throw new Error('Public covers unavailable.');
   const covers=await attachContexts(client,photos.data ?? []);
   return choices.map(row=>({parent_id:row.parent_id,cover:covers.find(photo=>photo.id===row.photo_id) ?? null}));
+}
+
+export async function queryHomepagePhotos(client: SupabaseClient<Database>) {
+  const [featured, recent] = await Promise.all([
+    archivePhotos(client).eq('classification', 'nice').eq('featured', true).limit(1),
+    client.from('photos').select(photoProjection).eq('status','published').eq('context','travel').eq('classification','nice').order('captured_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).order('id').limit(9),
+  ]);
+  if (featured.error || recent.error) throw new Error('Public archive unavailable.', {cause:featured.error ?? recent.error});
+  return attachContexts(client, selectHomepagePhotos(featured.data ?? [], recent.data ?? [], 10), false);
 }
