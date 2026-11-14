@@ -7,7 +7,6 @@ import { createTestDatabase, asRole } from './database';
 import { createAnonymousClient } from './public-client';
 import { singaporePhotos, singaporeOpening, singaporePlaces } from '../src/lib/data/public-singapore';
 import { orderedPhotos, queryPhoto } from '../src/lib/data/public-photos';
-import { photoPublicationErrors } from '../src/lib/validation/publishing';
 import { processJpeg } from '../src/lib/photos/image';
 import { MAX_SOURCE_BYTES, scanFiles } from '../src/lib/photos/model';
 import { responsiveSources } from '../src/components/public/photograph';
@@ -37,12 +36,16 @@ test('Singapore published photography can omit Trip, stays global and respects L
  assert.equal(reads,1);
  }finally{await db.close();}
 });
-test('overseas trip-less publication is rejected by actual database and preflight',async()=>{
- const db=await fixture(false);try{
- await assert.rejects(asRole(db,'authenticated',admin,()=>db.query('update public.photos set trip_id=null where id=$1',[photo])),/Trip is required/);
- const p={status:'published',classification:'nice',context:'travel',processing_status:'ready',featured:false,trip_id:null,location_id:location,hotel_id:null} as const;
- assert.deepEqual(photoPublicationErrors(p,{location:{id:location,status:'published',country_code:'SG'}}),[]);
- assert.ok(photoPublicationErrors(p,{location:{id:location,status:'published',country_code:'JP'}}).length);
+test('city-only photography appears in Singapore through City and Country without legacy links',async()=>{
+ const db=await fixture();try{
+ await db.query('update public.photos set trip_id=null,location_id=null where id=$1',[photo]);
+ const client=createAnonymousClient(db);
+ const published=(await singaporePhotos(client,'nice')).photos.find(p=>p.id===photo);
+ assert.ok(published);assert.equal(published.place.country_code,'SG');
+ assert.equal(published.place.trip,null);assert.equal(published.place.location,null);
+ await db.exec("update public.countries set code='JP' where code='SG'");
+ assert.ok(await queryPhoto(client,photo));
+ assert.deepEqual((await singaporePhotos(client,'nice')).photos,[]);
  }finally{await db.close();}
 });
 test('Singapore photography may belong to a real Trip, whose withdrawal still hides it',async()=>{
@@ -59,13 +62,6 @@ test('Singapore Hotel photography remains separate and independent of Trips',asy
  const hotelPhoto=await queryPhoto(client,'70000000-0000-4000-8000-000000000003');assert.ok(hotelPhoto);assert.equal(hotelPhoto.place.trip_slug,null);
  await db.query("update public.hotels set status='draft' where id=$1",[hotel]);
  assert.equal(await queryPhoto(client,'70000000-0000-4000-8000-000000000003'),null);
- }finally{await db.close();}
-});
-test('geography edits cannot silently invalidate trip-less home records',async()=>{
- const db=await fixture();try{
- await db.query('update public.photos set trip_id=null where id=$1',[photo]);
- await assert.rejects(db.query("update public.countries set code='JP' where code='SG'"),/dependent home records/);
- assert.ok(await queryPhoto(createAnonymousClient(db),photo));
  }finally{await db.close();}
 });
 test('Singapore empty/Featured/Record/Places selection uses only eligible ordinary geography',async()=>{

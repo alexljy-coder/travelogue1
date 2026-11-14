@@ -33,7 +33,7 @@ test('cover resolves safe explicit Nice Travel photo and rejects Draft, Record, 
 });
 test('cover rejects otherwise eligible Nice from a different Trip and prefers explicit cover over fallback',async()=>{
  const client=createAnonymousClient(db);
- await db.exec(`insert into public.trips(id,title,slug,status) values('30000000-0000-4000-8000-000000000003','Other','other','published');insert into public.trip_locations(trip_id,location_id) values('30000000-0000-4000-8000-000000000003','${location}');update public.photos set trip_id='30000000-0000-4000-8000-000000000003' where id='${photo(4)}';insert into public.photos(id,filename,storage_key,file_hash,width,height,file_size,classification,context,status,processing_status,trip_id,location_id) values('${photo(10)}','test.jpg','unique/',repeat('b',64),1000,800,1000,'nice','travel','published','ready','${trip}','${location}');`);
+ await db.exec(`insert into public.trips(id,title,slug,status) values('30000000-0000-4000-8000-000000000003','Other','other','published');insert into public.trip_locations(trip_id,location_id) values('30000000-0000-4000-8000-000000000003','${location}');update public.photos set trip_id='30000000-0000-4000-8000-000000000003' where id='${photo(4)}';insert into public.photos(id,filename,storage_key,file_hash,width,height,file_size,classification,context,status,processing_status,trip_id,location_id,city_id) values('${photo(10)}','test.jpg','unique/',repeat('b',64),1000,800,1000,'nice','travel','published','ready','${trip}','${location}','20000000-0000-4000-8000-000000000001');`);
  assert.equal((await publicCover(client,'trip_id',{id:trip,cover_photo_id:photo(4)}))?.trip_id,trip);
  assert.equal((await publicCover(client,'trip_id',{id:trip,cover_photo_id:photo(1)}))?.id,photo(1));
 });
@@ -57,7 +57,7 @@ test('Photo links target only actual public Trip and Location slugs, retaining U
  const html=renderToStaticMarkup(createElement(PhotoContextLinks,{photo:p}));assert.match(html,/href="\/trips\/published-trip"/);assert.match(html,/href="\/locations\/published-location"/);assert.doesNotMatch(html,/\/stays|\/cities|\/countries/);
 });
 test('contextual photo pages bounded to 24 plus lookahead, hero excluded without losing subsequent pages',async()=>{
- await db.exec(`insert into public.photos(filename,storage_key,file_hash,width,height,file_size,classification,context,status,processing_status,trip_id,location_id) select 'test.jpg','batch/'||n,repeat('c',64),1000,800,1000,'nice','travel','published','ready','${trip}','${location}' from generate_series(1,50) n`);
+ await db.exec(`insert into public.photos(filename,storage_key,file_hash,width,height,file_size,classification,context,status,processing_status,trip_id,location_id,city_id) select 'test.jpg','batch/'||n,repeat('c',64),1000,800,1000,'nice','travel','published','ready','${trip}','${location}','20000000-0000-4000-8000-000000000001' from generate_series(1,50) n`);
  const client=createAnonymousClient(db);const first=await contextualPhotos(client,'trip_id',trip,'nice',1,photo(1));const second=await contextualPhotos(client,'trip_id',trip,'nice',2,photo(1));const third=await contextualPhotos(client,'trip_id',trip,'nice',3,photo(1));
  assert.equal(first.photos.length,24);assert.equal(second.photos.length,24);assert.equal(third.photos.length,2);assert.equal(first.hasNext,true);assert.equal(third.hasNext,false);
  assert.equal(new Set([...first.photos,...second.photos,...third.photos].map(p=>p.id)).size,50);assert.ok(first.photos.every(p=>p.id!==photo(1)));

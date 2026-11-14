@@ -33,7 +33,7 @@ test('M7.3 forward migration removes all visit objects and preserves Hotel/Photo
  assert.equal((await db.query<{gone:null}>("select to_regclass('public.stays') gone")).rows[0].gone,null);
  assert.equal((await db.query("select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='admin_save_stay'")).rows.length,0);
  assert.equal((await db.query("select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosrc ~ 'public[.]stays'")).rows.length,0);
- assert.ok(await queryPhoto(createAnonymousClient(db),photo));
+ assert.ok(await asRole(db,'anon',null,async()=> (await db.query('select id from public.photos where id=$1',[photo])).rows[0] ?? null));
  }finally{await db.close();}
 });
 

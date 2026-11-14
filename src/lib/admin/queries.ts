@@ -29,9 +29,6 @@ export async function getLocations(client: AdminClient) {
 }
 
 export async function getPhotoCatalog(client: AdminClient) {
-  const [hotels,trips] = await Promise.all([
-    readAll((from,to)=>client.from('hotels').select('*').order('name').order('id').range(from,to)),
-    readAll((from,to)=>client.from('trips').select('*').order('title').order('id').range(from,to)),
-  ]);
-  return {hotels,trips};
+  const hotels=await readAll((from,to)=>client.from('hotels').select('*').order('name').order('id').range(from,to));
+  return {hotels};
 }

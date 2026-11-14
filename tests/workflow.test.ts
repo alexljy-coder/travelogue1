@@ -94,6 +94,7 @@ test('Trip deletion preserves shared archive records; referenced Photos and join
 }));
 test('all workflow RPCs reject anonymous and unrelated authenticated users', async () => {
   const calls = [
+    `select public.admin_reserve_city_photo_import(null,null,'x.jpg',repeat('a',64),10,'nice','${city}')`,
     "select public.admin_create_city('Intrusion','intrusion')",
     `select public.admin_save_location(null,'${city}','Intrusion','intrusion')`,
     `select public.admin_set_trip_city('${trip}','${city}')`,
@@ -110,6 +111,6 @@ test('all workflow RPCs reject anonymous and unrelated authenticated users', asy
     }
   });
   const { rows } = await db.query<{ prosecdef: boolean; proconfig: string[] }>("select prosecdef,proconfig from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and proname like 'admin_%'");
-  assert.equal(rows.length, 19);
+  assert.equal(rows.length, 20);
   assert.ok(rows.every((row) => !row.prosecdef && row.proconfig.includes('search_path=""')));
 });

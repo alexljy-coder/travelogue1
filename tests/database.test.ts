@@ -130,8 +130,7 @@ test('optional dates permit unknown/partial values; known reversed dates fail', 
 });
 
 test('published photo assignments/readiness and mutually exclusive contexts are enforced', async () => {
-  await assert.rejects(db.query('update public.photos set trip_id=null where id=$1',[photo]), errorCode('23514'));
-  await assert.rejects(db.query('update public.photos set location_id=null where id=$1',[photo]), errorCode('23514'));
+  await assert.rejects(db.query('update public.photos set city_id=null where id=$1',[photo]), errorCode('23514'));
   await assert.rejects(db.query('update public.photos set hotel_id=$1 where id=$2',[hotel,photo]), errorCode('23514'));
   await assert.rejects(db.query("update public.photos set processing_status='pending' where id=$1",[photo]), errorCode('23514'));
   await assert.rejects(db.query("update public.photos set hotel_id=null where id='70000000-0000-4000-8000-000000000003'"), errorCode('23514'));

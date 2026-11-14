@@ -5,6 +5,7 @@ export type PhotoForPublishing = {
   context: 'travel' | 'hotel';
   processing_status: 'pending' | 'ready' | 'failed';
   featured: boolean;
+  city_id?: string | null;
   trip_id: string | null;
   location_id: string | null;
   hotel_id: string | null;
@@ -21,14 +22,12 @@ export type PhotoParents = {
 export function photoPublicationErrors(photo: PhotoForPublishing, parents: PhotoParents): string[] {
   const errors: string[] = [];
   if (photo.context === 'travel' && photo.hotel_id !== null) errors.push('Travel photos cannot reference a Hotel.');
-  if (photo.context === 'hotel' && (photo.trip_id !== null || photo.location_id !== null)) errors.push('Hotel photos use only a Hotel assignment.');
+  if (photo.context === 'hotel' && (photo.city_id || photo.trip_id !== null || photo.location_id !== null)) errors.push('Hotel photos use only a Hotel assignment.');
   if (photo.featured && (photo.status !== 'published' || photo.classification !== 'nice')) errors.push('Featured photos must be Published and Nice.');
   if (photo.status !== 'published') return errors;
   if (photo.processing_status !== 'ready') errors.push('Source and derivatives must be ready before publication.');
   if (photo.context === 'travel') {
-    if (photo.trip_id ? parents.trip?.id !== photo.trip_id || parents.trip.status !== 'published' : parents.location?.country_code !== 'SG') errors.push('A published Trip is required outside Singapore, and any assigned Trip must be Published.');
-    if (!photo.location_id || parents.location?.id !== photo.location_id || parents.location.status !== 'published') errors.push('A published Location is required.');
-    if (photo.trip_id && !parents.tripLocationAssociated) errors.push('The Location must belong to this Trip.');
+    if (!photo.city_id) errors.push('A City is required.');
   } else {
     if (!photo.hotel_id || parents.hotel?.id !== photo.hotel_id || parents.hotel.status !== 'published') errors.push('A published Hotel is required.');
   }

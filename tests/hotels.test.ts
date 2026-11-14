@@ -44,7 +44,7 @@ test('Hotel Photo validates Hotel without Location and keeps mutually exclusive 
     const base = { context: 'hotel', hotel_id: hotel, trip_id: '', location_id: '', classification: 'nice', status: 'published', featured: '', caption: '', description: '', editorial_order: '' };
     assert.equal(photoEditSchema.safeParse(base).success, true);
     assert.equal(photoEditSchema.safeParse({ ...base, hotel_id: '' }).success, false);
-    assert.equal(photoEditSchema.safeParse({ ...base, trip_id: trip }).success, false);
+    assert.equal(photoEditSchema.safeParse({ ...base, city_id: trip }).success, false);
     assert.equal(photoEditSchema.safeParse({ ...base, context: 'travel' }).success, false);
     assert.equal(photoEditSchema.safeParse({ ...base, classification: 'record', featured: 'yes' }).success, false);
     assert.equal(photoEditSchema.safeParse({ ...base, status: 'draft', hotel_id: '' }).success, true);

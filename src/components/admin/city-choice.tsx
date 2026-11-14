@@ -7,24 +7,29 @@ import { slugify } from '@/lib/validation/content';
 import { Feedback, Field } from './form-fields';
 import type { FormState } from '@/lib/admin/form-state';
 
-export function CityChoice({ formId, cities: initialCities, countries: initialCountries, value, onChange, state }: {
-  formId: string; cities: CityOption[]; countries: Country[]; value: string;
+export function CityChoice({ formId, cities: initialCities, countries: initialCountries, value, onChange, state, filterCountry = false }: {
+  filterCountry?: boolean; formId: string; cities: CityOption[]; countries: Country[]; value: string;
   onChange: (id: string) => void; state: FormState;
 }) {
   const [createdCities, setCities] = useState<CityOption[]>([]);
   const [createdCountries, setCountries] = useState<Country[]>([]);
   const cities = [...new Map([...createdCities, ...initialCities].map((city) => [city.id, city])).values()].sort((a, b) => a.name.localeCompare(b.name));
   const countries = [...new Map([...createdCountries, ...initialCountries].map((country) => [country.id, country])).values()].sort((a, b) => a.name.localeCompare(b.name));
+  const [countryFilter,setCountryFilter]=useState('');
+  const countryId=cities.find(city=>city.id===value)?.country_id ?? countryFilter;
+  const options=filterCountry && countryId ? cities.filter(city=>city.country_id===countryId) : cities;
   const id = `${formId}-city_id`;
   return <section className="city-choice">
-    <div className="field"><label htmlFor={id}>City (required)</label><select form={formId} id={id} name="city_id" required value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!state.errors?.city_id} aria-describedby={`${id}-error`}>
+    {filterCountry && <div className="field"><label htmlFor={id+'-country'}>Country</label><select id={id+'-country'} value={countryId} onChange={event=>{setCountryFilter(event.target.value);onChange('');}}><option value="">All countries</option>{countries.map(country=><option key={country.id} value={country.id}>{country.name}</option>)}</select></div>}
+    <div className="field"><label htmlFor={id}>{filterCountry ? 'City' : 'City (required)'}</label><select form={formId} id={id} name="city_id" required={!filterCountry} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!state.errors?.city_id} aria-describedby={`${id}-error`}>
       <option value="">Select a City</option>
-      {cities.map((city) => <option key={city.id} value={city.id}>{city.name} · {city.country_name} ({city.slug})</option>)}
+      {options.map((city) => <option key={city.id} value={city.id}>{city.name} · {city.country_name} ({city.slug})</option>)}
     </select><span id={`${id}-error`} className="field-error">{state.errors?.city_id}</span></div>
     {!cities.length && <p>No Cities yet. Create one below.</p>}
     <details><summary>Create a City</summary><CityCreator countries={countries} onCreated={(city, country) => {
       setCities((current) => [...current.filter((item) => item.id !== city.id), city].sort((a, b) => a.name.localeCompare(b.name)));
       setCountries((current) => [...current.filter((item) => item.id !== country.id), country].sort((a, b) => a.name.localeCompare(b.name)));
+      setCountryFilter(country.id);
       onChange(city.id);
     }} /></details>
   </section>;

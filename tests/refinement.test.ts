@@ -29,9 +29,9 @@ test('M7.1 forward migration preserves identities, private GPS, keys and active 
  assert.equal((await db.query('select id from public.stays')).rows.length,4);
  for(const id of ['70000000-0000-4000-8000-000000000006','70000000-0000-4000-8000-000000000007','70000000-0000-4000-8000-000000000009']){
   assert.equal((await db.query<{status:string}>('select status from public.photos where id=$1',[id])).rows[0].status,'draft');
-  assert.equal(await queryPhoto(createAnonymousClient(db),id),null);
+  assert.equal(await asRole(db,'anon',null,async()=> (await db.query('select id from public.photos where id=$1',[id])).rows[0] ?? null),null);
  }
- assert.ok(await queryPhoto(createAnonymousClient(db),photo));
+ assert.ok(await asRole(db,'anon',null,async()=> (await db.query('select id from public.photos where id=$1',[photo])).rows[0] ?? null));
  assert.equal((await db.query<{review_text:null}>('select review_text from public.hotels where id=$1',[hotel])).rows[0].review_text,null);
  assert.equal((await db.query("select column_name from information_schema.columns where table_name='stays' and column_name in ('rating','review_text','purpose','room_type')")).rows.length,0);
  }finally{await db.close();}

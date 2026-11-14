@@ -378,3 +378,7 @@ Hotel editor visibly includes Photos, prominent Add Photos, lazy private preview
 | Hosted changes | None |
 
 See m73-acceptance.md for complete file manifest, data-loss/preservation, schema/code cutover, security/performance evidence and manual acceptance. No environment/dependency/R2 changes. Complete hosted acceptance before M8; Map/Search remain deferred.
+
+## City-first photo workflow (2026-11-14)
+
+Normal photo uploads use a batch Country/City picker and Nice/Record review table. City replaces Trip/Location as a publication requirement. Older Trip and Location pages remain a historical archive; their existing photo links and parent visibility checks are retained. Hotel and storage behavior are unchanged. See [rollout and unresolved City audit](city-photo-workflow.md). No hosted changes were made.

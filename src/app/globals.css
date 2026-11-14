@@ -51,3 +51,6 @@ th, td { padding: .8rem .5rem; text-align: left; border-bottom: 1px solid #ddd8c
 
 /* Hotel-specific import action, following the existing admin button treatment. */
 .button-link { display: inline-block; padding: .65rem 1rem; border: 1px solid #a39b91; border-radius: .2rem; background: #f2eee8; text-decoration: none; font-weight: 600; }
+
+.import-batch-table, .import-batch-table .table-wrap { min-width: 0; }
+.import-batch-table td { overflow-wrap: anywhere; }

@@ -21,7 +21,9 @@ beforeEach(async () => {
 function repo(): ImportRepository {
   const rpc = async (name: string, args: unknown[]) => (await db.query<{ result: unknown }>(`select public.${name}(${args.map((_,index)=>`$${index+1}`).join(',')}) as result`, args)).rows[0];
   return {
-    async reserve(input) { return (await rpc('admin_reserve_context_photo_import',[input.id,input.batch_id,input.filename,input.file_hash,input.file_size,input.classification,input.context??'travel',input.hotel_id??null])).result as string; },
+    async reserve(input) {
+      if(input.city_id) return (await rpc('admin_reserve_city_photo_import',[input.id,input.batch_id,input.filename,input.file_hash,input.file_size,input.classification,input.city_id])).result as string;
+      return (await rpc('admin_reserve_context_photo_import',[input.id,input.batch_id,input.filename,input.file_hash,input.file_size,input.classification,input.context??'travel',input.hotel_id??null])).result as string; },
     async item(id) { const item = (await db.query<ImportItem>('select * from public.import_items where id=$1',[id])).rows[0]; if (!item) throw new Error('Item not found.'); return item; },
     async photo(id) { return (await db.query<Photo>('select * from public.photos where id=$1',[id])).rows[0] ?? null; },
     async claim(id,token,phase) { await rpc('admin_claim_photo_import',[id,token,phase]); },
@@ -122,7 +124,7 @@ test('partial deletion hides the Photo and stays retryable; full deletion leaves
   let id=''; let batch='';
   await owner(async () => {
     const result=await imported(); id=result.id; batch=result.data.batch_id;
-    await db.query("update public.photos set trip_id=$1,location_id=$2,status='published',featured=true where id=$3",[trip,location,id]);
+    await db.query("update public.photos set trip_id=$1,location_id=$2,city_id='20000000-0000-4000-8000-000000000001',status='published',featured=true where id=$3",[trip,location,id]);
     result.storage.failCleanup=true;
     await assert.rejects(result.service.delete(id),/Deletion is incomplete/);
     const hidden=await result.repository.photo(id); assert.equal(hidden?.status,'draft'); assert.equal(hidden?.featured,false); assert.equal(hidden?.processing_status,'failed'); assert.equal((await result.repository.item(id)).state,'deleting');
@@ -140,7 +142,7 @@ test('cover references block deletion before storage changes; Draft parents and 
     const result=await imported(); id=result.id;
     await db.query('update public.trips set cover_photo_id=$1 where id=$2',[id,trip]);
     const before=result.storage.objects.size; await assert.rejects(result.service.delete(id),/covers/); assert.equal(result.storage.objects.size,before);
-    await db.query("update public.photos set trip_id=$1,location_id=$2,status='published',latitude=1.2,longitude=103.8 where id=$3",[trip,location,id]);
+    await db.query("update public.photos set trip_id=$1,location_id=$2,city_id='20000000-0000-4000-8000-000000000001',status='published',latitude=1.2,longitude=103.8 where id=$3",[trip,location,id]);
     await db.query("update public.trips set status='draft' where id=$1",[trip]);
   });
   await asRole(db,'anon',null,async () => {
@@ -200,3 +202,29 @@ test('Hotel context uses the same five-object ingestion, failure compensation an
   storage.failCleanup=true;await assert.rejects(service.delete(prepared.id),/hidden/);assert.equal((await repository.photo(prepared.id))?.processing_status,'failed');
   storage.failCleanup=false;await service.delete(prepared.id);assert.equal(storage.objects.size,0);assert.equal(await repository.photo(prepared.id),null);assert.equal((await repository.item(prepared.id)).hotel_id,null);
 }));
+
+test('one city persists for a mixed JPEG batch, rejects reassignment on retry and publishes without legacy links', async () => {
+  const city='20000000-0000-4000-8000-000000000001';
+  const otherCity='20000000-0000-4000-8000-000000000002';
+  await owner(async()=>{
+    const batch_id=randomUUID();
+    await db.query("select public.admin_create_import_batch($1,'Mixed batch',3,2,1)",[batch_id]);
+    for (const classification of ['nice','record'] as const) {
+      source=await sharp({create:{width:800,height:400,channels:3,background:classification==='nice'?'#abcdef':'#aabbcc'}}).jpeg().toBuffer();
+      const data:PrepareInput={id:randomUUID(),batch_id,filename:classification+'.jpg',path:classification+'.jpg',classification,city_id:city,file_hash:createHash('sha256').update(source).digest('hex'),file_size:source.length};
+      const service=createIngestion(repo(),new FakeR2());
+      const prepared=await service.prepare(data);
+      if(prepared.existing) throw new Error('Unexpected duplicate');
+      await service.process(prepared.id,prepared.token);
+      const photo=await repo().photo(data.id);
+      assert.equal(photo?.city_id,city);assert.equal(photo?.classification,classification);
+      assert.equal(photo?.status,'draft');assert.equal(photo?.trip_id,null);assert.equal(photo?.location_id,null);
+      assert.equal((await service.prepare(data)).existing,true);
+      await assert.rejects(service.prepare({...data,city_id:otherCity}),/another City/);
+      if(classification==='nice') await db.query("update public.photos set status='published' where id=$1",[data.id]);
+    }
+  });
+  await asRole(db,'anon',null,async()=>{
+    assert.equal((await db.query("select id from public.photos where trip_id is null and context='travel'")).rows.length,1);
+  });
+});

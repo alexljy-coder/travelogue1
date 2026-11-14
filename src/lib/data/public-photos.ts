@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 // Narrower than anonymous grants; never SELECT * or private metadata.
-export const photoProjection = 'id,width,height,derivative_profile,classification,context,featured,caption,description,editorial_order,captured_at,camera_make,camera_model,lens,focal_length,aperture,shutter_speed,iso,created_at,location_id,trip_id,hotel_id' as const;
+export const photoProjection = 'id,width,height,derivative_profile,classification,context,featured,caption,description,editorial_order,captured_at,camera_make,camera_model,lens,focal_length,aperture,shutter_speed,iso,created_at,city_id,location_id,trip_id,hotel_id' as const;
 type Row = Database['public']['Tables']['photos']['Row'];
-export type PublicPhoto = Pick<Row, 'id' | 'width' | 'height' | 'derivative_profile' | 'classification' | 'context' | 'featured' | 'caption' | 'description' | 'editorial_order' | 'captured_at' | 'camera_make' | 'camera_model' | 'lens' | 'focal_length' | 'aperture' | 'shutter_speed' | 'iso' | 'created_at' | 'location_id' | 'trip_id' | 'hotel_id'>;
+export type PublicPhoto = Pick<Row, 'id' | 'width' | 'height' | 'derivative_profile' | 'classification' | 'context' | 'featured' | 'caption' | 'description' | 'editorial_order' | 'captured_at' | 'camera_make' | 'camera_model' | 'lens' | 'focal_length' | 'aperture' | 'shutter_speed' | 'iso' | 'created_at' | 'city_id' | 'location_id' | 'trip_id' | 'hotel_id'>;
 export type PhotoWithContext = PublicPhoto & { place: { location: string | null; city: string | null; country: string | null; country_code?: string | null; trip: string | null; location_slug?: string | null; trip_slug?: string | null; hotel?: string | null; hotel_slug?: string | null } };
 export const PAGE_SIZE = 24;
 export const isPhotoId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -34,7 +34,7 @@ export async function attachContexts(client: SupabaseClient<Database>, photos: P
     tripIds.length ? client.from('trips').select('id,title,slug').in('id',tripIds) : {data:[],error:null},
   ]);
   if (locations.error || hotels.error || trips.error) throw new Error('Public context unavailable.');
-  const cityIds = [...new Set([...(locations.data ?? []).map((l) => l.city_id),...(hotels.data??[]).map(h=>h.city_id)])];
+  const cityIds = [...new Set([...photos.flatMap(p=>p.city_id ? [p.city_id] : []), ...(locations.data ?? []).map((l) => l.city_id),...(hotels.data??[]).map(h=>h.city_id)])];
   const cities = cityIds.length ? await client.from('cities').select('id,name,country_id').in('id', cityIds) : { data: [], error: null };
   if (cities.error) throw new Error('Public geography unavailable.');
   const countryIds = [...new Set((cities.data ?? []).map((c) => c.country_id))];
@@ -43,7 +43,7 @@ export async function attachContexts(client: SupabaseClient<Database>, photos: P
   return photos.map((photo) => {
     const location = locations.data?.find((l) => l.id === photo.location_id);
     const hotel=hotels.data?.find(h=>h.id===photo.hotel_id);
-    const city = cities.data?.find((c) => c.id === (location?.city_id??hotel?.city_id));
+    const city = cities.data?.find((c) => c.id === (photo.city_id??location?.city_id??hotel?.city_id));
     const country = countries.data?.find((c) => c.id === city?.country_id);
     const trip = trips.data?.find((t) => t.id === photo.trip_id);
     return { ...photo, place: { location: location?.name ?? null, city: city?.name ?? null, country: country?.name ?? null, country_code: country?.code ?? null, trip: trip?.title ?? null, hotel:hotel?.name??null,hotel_slug:hotel?.slug??null,location_slug: location?.slug ?? null, trip_slug: trip?.slug ?? null } };

@@ -13,7 +13,7 @@ import { redirect } from 'next/navigation';
 
 export async function savePhoto(id: string, _previous: FormState, form: FormData): Promise<FormState> {
   const { client } = await requireAdmin();
-  const values = valuesFor(form, ['context','hotel_id','classification','status','featured','trip_id','location_id','caption','description','editorial_order']);
+  const values = valuesFor(form, ['context','hotel_id','classification','status','featured','city_id','caption','description','editorial_order']);
   if (!uuidSchema.safeParse(id).success) return { error: 'Invalid Photo identifier.', values };
   const result = photoEditSchema.safeParse(values);
   if (!result.success) return validationState(values, result.error.issues);
@@ -21,36 +21,22 @@ export async function savePhoto(id: string, _previous: FormState, form: FormData
   if (photoError || !photo || photo.processing_status !== 'ready') return { error: 'Only a ready photo can be edited. Check import or deletion status.', values };
   const record = result.data;
   const parents: PhotoParents = {};
-  if (record.trip_id) {
-    const { data, error } = await client.from('trips').select('id,status').eq('id', record.trip_id).maybeSingle();
-    if (error) return { error: 'Unable to verify the Trip. Try again.', values };
-    if (data) parents.trip = { ...data, status: data.status as PublicationStatus };
-    else return { error: 'The selected Trip no longer exists.', values };
+  if (record.city_id) {
+    const {data,error}=await client.from('cities').select('id').eq('id',record.city_id).maybeSingle();
+    if(error || !data) return {error:'Select an existing City.',values};
   }
-  if (record.location_id) {
-    const { data, error } = await client.from('locations').select('id,status,city_id').eq('id', record.location_id).maybeSingle();
-    if (error) return { error: 'Unable to verify the Location. Try again.', values };
-    if (data) {
-      const home = await client.rpc('city_is_singapore', {p_city_id:data.city_id});
-      if (home.error) return {error:'Unable to verify Location geography.',values};
-      parents.location = { ...data, status: data.status as PublicationStatus, country_code:home.data ? 'SG' : undefined };
-    }
-    else return { error: 'The selected Location no longer exists.', values };
-  }
-  if (record.trip_id && record.location_id) {
-    const { data, error } = await client.from('trip_locations').select('trip_id').eq('trip_id', record.trip_id).eq('location_id', record.location_id).maybeSingle();
-    if (error) return { error: 'Unable to verify Trip–Location membership.', values };
-    parents.tripLocationAssociated = !!data;
-    if (!data) return { error: 'Add this Location to the selected Trip first, or leave the assignment incomplete as Draft.', values };
-  }
+  // Keep historical links when the geography and context are unchanged.
+  const legacy=record.context==='travel' && record.city_id===photo.city_id
+    ? {trip_id:photo.trip_id,location_id:photo.location_id}
+    : {trip_id:null,location_id:null};
   if (record.hotel_id) {
     const {data,error} = await client.from('hotels').select('id,status').eq('id',record.hotel_id).maybeSingle();
     if(error || !data) return {error:'Unable to verify the selected Hotel.',values};
     parents.hotel={id:data.id,status:data.status as PublicationStatus};
   }
-  const errors = photoPublicationErrors({ ...photo, ...record, context: record.context, processing_status: 'ready' }, parents);
+  const errors = photoPublicationErrors({ ...photo, ...record, ...legacy, context: record.context, processing_status: 'ready' }, parents);
   if (errors.length) return { error: errors.join(' '), values };
-  const { error } = await client.from('photos').update(record).eq('id', id).eq('processing_status','ready').select('id').single();
+  const { error } = await client.from('photos').update({...record,...legacy}).eq('id', id).eq('processing_status','ready').select('id').single();
   if (error) return { error: databaseError(error), values };
   revalidatePath('/admin/photos', 'layout');
   revalidatePath('/admin/trips', 'layout');
