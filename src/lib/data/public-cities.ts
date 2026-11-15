@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
-import { archivePhotos, PAGE_SIZE, type PublicPhoto } from './public-photos';
+import { archivePhotos, attachContexts, PAGE_SIZE, type PublicPhoto } from './public-photos';
 import { validSlug } from './public-places';
 
 type Client = SupabaseClient<Database>;
@@ -37,4 +37,10 @@ export async function queryCityGallery(client: Client,code: string,slug: string,
   if(hero.error || gallery.error) throw new Error('City gallery unavailable.',{cause:hero.error??gallery.error});
   if(!hero.data) return null; // Publication changed between reads.
   return {city,hero:contextualize(hero.data,city),photos:gallery.data.slice(0,PAGE_SIZE).map(photo=>contextualize(photo,city)),hasNext:gallery.data.length>PAGE_SIZE};
+}
+
+export async function queryDirectoryFeatures(client: Client) {
+  const {data,error}=await archivePhotos(client).eq('classification','nice').eq('featured',true).limit(2);
+  if(error) throw new Error('Featured photographs unavailable.',{cause:error});
+  return attachContexts(client,data,false);
 }

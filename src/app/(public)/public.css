@@ -116,3 +116,7 @@
   .archive-entry-points { grid-template-columns: 1fr; }
   .journey-places { grid-template-columns: 1fr; }
 }
+
+.city-directory-card { display:block; text-decoration:none; }
+.city-directory-card h3 { margin:1rem 0 .3rem; overflow-wrap:anywhere; }
+.city-directory-card:hover h3 { text-decoration:underline; }
