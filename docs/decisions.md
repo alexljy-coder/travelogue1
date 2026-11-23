@@ -240,3 +240,9 @@ then Nice, editorial position, capture date, creation date and UUID. The invoker
 RPC returns at most 24 cities plus lookahead; covers are loaded in one batched read.
 UUID detail and private derivative delivery remain unchanged. See
 [rollout and incident evidence](public-city-collections.md).
+
+## Photo editor save confirmation (2026-11-23)
+
+Reproduced a City-only photo save where SQL persisted Published, but React's automatic Action form reset showed the old Draft default until a full reload. This was an editor state bug, not a Trip/Location publication requirement or a failed database write.
+
+Photo edit operations now return an explicit persisted editable-field projection and a per-success UI revision. The editor remounts its fields from that confirmed snapshot after success; controlled inputs preserve pending values on validation/SQL errors. Only confirmed single-row writes display success. A missing/lost write response gives a reload-before-retry error. The Server Action independently calls requireAdmin and revalidates the exact editor page and list. SQL RLS, City publication, Hotel validation, legacy visibility, no-store public reads and image authorization are unchanged. No database migration.

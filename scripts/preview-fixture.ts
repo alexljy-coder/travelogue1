@@ -5,6 +5,14 @@ import {createTestDatabase,asRole} from '../tests/database';
 import {createAnonymousFetch} from '../tests/public-client';
 const db=await createTestDatabase();await db.exec(await readFile('supabase/tests/fixtures.sql','utf8'));
 await db.exec("update public.countries set code='SG' where code='VC'; update public.photos set latitude=1.23456789,longitude=103.98765432 where id='70000000-0000-4000-8000-000000000003'; update public.hotels set rating=4,review_text='A current personal review. A quiet second paragraph.',recommended_business=true where slug='published-hotel';");
+if(process.env.LOCAL_FIXTURE_PHOTO_EDIT==='1') await db.exec(`
+ update public.photos set status='draft',featured=false,trip_id=null,location_id=null where filename='nice.jpg';
+ create function public.reject_fixture_edit() returns trigger language plpgsql as $$ begin
+   if new.caption='Reject photo edit fixture' then raise check_violation using message='Synthetic rejected update'; end if;
+   return new;
+ end; $$;
+ create trigger fixture_rejected_edit before update on public.photos for each row execute function public.reject_fixture_edit();
+`);
 const transport=createAnonymousFetch(db,[],'sb_publishable_fixture_only');
 const server=createServer(async(req,res)=>{
  try{
@@ -13,6 +21,20 @@ const server=createServer(async(req,res)=>{
   const admin=!!token && req.headers.authorization===`Bearer ${token}`;
   if(admin && req.url?.startsWith('/auth/v1/user')){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({id:adminId,aud:'authenticated',role:'authenticated',email:'fixture@example.invalid',app_metadata:{},user_metadata:{}}));return;}
   if(admin && req.url?.startsWith('/rest/v1/rpc/is_admin')){const rows=await asRole(db,'authenticated',adminId,()=>db.query<{is_admin:boolean}>('select public.is_admin()'));res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(rows.rows[0].is_admin));return;}
+  if(admin && req.method==='PATCH' && req.url?.startsWith('/rest/v1/photos?')){
+   const url=new URL('http://localhost'+req.url),chunks:Buffer[]=[];for await(const part of req)chunks.push(Buffer.from(part));
+   const record=JSON.parse(Buffer.concat(chunks).toString());
+   const keys=Object.keys(record);if(!keys.every(key=>['context','hotel_id','classification','status','featured','city_id','caption','description','editorial_order','trip_id','location_id'].includes(key)))throw new Error('Invalid fixture update');
+   const values:unknown[]=keys.map(key=>record[key]);const where:string[]=[];
+   for(const [key,value] of url.searchParams){if(key==='select')continue;if(!['id','processing_status'].includes(key)||!value.startsWith('eq.'))throw new Error('Invalid fixture update filter');values.push(value.slice(3));where.push(`${key}=$${values.length}`);}
+   if(!where.length)throw new Error('Fixture update needs a filter');
+   try{
+    const result=await asRole(db,'authenticated',adminId,()=>db.query<Record<string,unknown>>(`update public.photos set ${keys.map((key,i)=>key+'=$'+(i+1)).join(',')} where ${where.join(' and ')} returning *`,values));
+    const select=url.searchParams.get('select')??'*';if(!/^(\*|[a-z_,]+)$/.test(select))throw new Error('Invalid fixture update projection');
+    if(result.rows.length!==1){res.writeHead(406,{'Content-Type':'application/json'});res.end(JSON.stringify({code:'PGRST116',message:'No single row'}));return;}
+    const row=result.rows[0];res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(select==='*'?row:Object.fromEntries(select.split(',').map(key=>[key,row[key]]))));return;
+   }catch(error){const e=error as {code?:string;message:string};res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({code:e.code,message:e.message}));return;}
+  }
   if(admin && req.url?.startsWith('/rest/v1/') && ['GET','HEAD'].includes(req.method??'')){
    const url=new URL('http://localhost'+req.url),table=url.pathname.split('/').at(-1)!;
    if(!['hotels','photos','countries','cities','trips','import_items','import_batches'].includes(table))throw new Error('Unknown fixture table');

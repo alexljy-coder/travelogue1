@@ -395,3 +395,9 @@ then Nice, editorial position, capture date, creation date and UUID. The invoker
 RPC returns at most 24 cities plus lookahead; covers are loaded in one batched read.
 UUID detail and private derivative delivery remain unchanged. See
 [rollout and incident evidence](public-city-collections.md).
+
+## Photo editing regression fix (2026-11-23)
+
+Confirmed by a local browser/SQL trace: Draft→Published committed to the database, while the uncontrolled status select reset to Draft. Reload revealed Published. Photo editor fields now use controlled state and reset from the returned persisted snapshot only after confirmed success. Failed saves show errors and retain input. Current-page/list revalidation is explicit; City-only publication and Hotel rules remain unchanged.
+
+Validation: 110/110 tests pass, including six new SQL-backed editor regressions. A reusable browser script checks publish/unpublish, City/classification/metadata persistence, reload, visible SQL/validation failures, Hotel editing and public withdrawal against an isolated fixture. No hosted data, R2 objects, schema or publication policies were changed. See [photo editor verification](photo-editor-regression.md) for rollout and reproduction commands.
