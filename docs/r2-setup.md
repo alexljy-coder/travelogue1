@@ -104,3 +104,9 @@ After applying `20261003000100_hotel_archive_refinement.sql`, choose Hotel conte
 ## M7.3 Hotel-only workflow
 
 Open Admin → Hotels → Hotel → Photos → Add Photos. The shared importer already has Hotel context/property locked. No Stay/visit or Trip/Location assignment for Hotel photography. Existing R2 variables/CORS/private bucket/five objects/import limits/profiles are unchanged; this schema removal does not move/delete/regenerate images. Hotel publication remains the required public parent; Hotel documentation does not enter normal /photos or /singapore collections.
+
+## Import appears stuck in Safari
+
+The importer displays Starting / Reading / Preparing / Uploading / Processing / Finishing. Browser reads and network waits are bounded; a timeout is not proof that server work failed. Check Recent import status before retrying, and wait for an active lease to expire before cleanup. Do not delete Photo rows or R2 objects manually. If Reading fails, ensure the JPEG is fully downloaded to a local folder rather than waiting on iCloud/external storage. If only Safari still stops responding, use another browser temporarily and record the last displayed stage for diagnosis. Safari-specific hanging has not been reproduced directly; the new browser smoke uses Chromium/fake endpoints.
+
+This fix deploys through GitHub/Vercel only; no SQL or bucket changes. Test one local JPEG before another batch. Existing 25 MiB/80MP/ten-file limits, unchanged source/checksum, derivative profiles, Personal exclusion and private GPS/source behavior remain.
