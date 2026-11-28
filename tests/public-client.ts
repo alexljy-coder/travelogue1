@@ -26,6 +26,25 @@ export function createAnonymousFetch(db: PGlite, requests: string[] = [], key = 
 
       assert.ok(['photos','locations','trips','cities','countries','trip_cities','trip_locations','hotels'].includes(table));
       const rawSelect = url.searchParams.get('select')!;
+      if(table==='cities'&&rawSelect.includes('photos!photos_city_id_fkey!inner')){
+        assert.equal(rawSelect,'id,name,slug,countries!inner(code,name),photos!photos_city_id_fkey!inner(id,width,height,derivative_profile,classification,featured,caption)');
+        assert.equal(url.searchParams.get('photos.context'),'eq.travel');assert.equal(url.searchParams.get('photos.status'),'eq.published');assert.equal(url.searchParams.get('countries.code'),'neq.SG');
+        assert.equal(url.searchParams.get('photos.limit'),'4');assert.equal(url.searchParams.get('order'),'name.asc,id.asc');
+        assert.equal(url.searchParams.get('photos.order'),'featured.desc,classification.asc,editorial_order.asc.nullslast,captured_at.desc.nullslast,created_at.desc,id.asc');
+        requests.push('world:cities');
+        const operation=pending.then(()=>asRole(db,'anon',null,async()=>(await db.query(`
+          select c.id,c.name,c.slug,jsonb_build_object('code',k.code,'name',k.name) countries,cover.photos
+          from public.cities c join public.countries k on k.id=c.country_id
+          cross join lateral (select jsonb_agg(to_jsonb(x)) photos from (
+            select p.id,p.width,p.height,p.derivative_profile,p.classification,p.featured,p.caption
+            from public.photos p where p.city_id=c.id and p.context='travel' and p.status='published'
+            order by p.featured desc,p.classification,p.editorial_order nulls last,p.captured_at desc nulls last,p.created_at desc,p.id limit 4
+          )x)cover
+          where k.code<>'SG' and jsonb_array_length(cover.photos)>0
+          order by c.name,c.id limit $1 offset $2`,[Number(url.searchParams.get('limit')),Number(url.searchParams.get('offset')??0)])).rows));
+        pending=operation.then(()=>undefined,()=>undefined);
+        return Response.json(await operation);
+      }
       const singaporePhotoJoin=rawSelect.endsWith(',cities!photos_city_id_fkey!inner(country_id,countries!inner(code))');
       const singaporePlaceJoin=rawSelect.endsWith(',cities!inner(country_id,countries!inner(code))');
       const select=singaporePhotoJoin?rawSelect.split(',cities!photos_city_id_fkey!inner')[0]:singaporePlaceJoin?rawSelect.split(',cities!inner')[0]:rawSelect;

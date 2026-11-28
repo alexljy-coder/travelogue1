@@ -292,3 +292,9 @@ then Nice, editorial position, capture date, creation date and UUID. The invoker
 RPC returns at most 24 cities plus lookahead; covers are loaded in one batched read.
 UUID detail and private derivative delivery remain unchanged. See
 [rollout and incident evidence](public-city-collections.md).
+
+## World frontend (current public directory, 2026-11-29)
+
+World is the primary city directory and canonical City route namespace. Existing Photos directory/city URLs redirect; UUID Photo pages/images remain. `public-world.ts` uses one anonymous bounded inner-embedded City/Country/Photo query, excludes SG before paging, and supplies at most four Featured candidates or one Nice/Record fallback per card. Existing City gallery reads/pagination are reused. See world-frontend.md. No schema migration, cover CMS, privileged public reads or storage changes.
+
+World-only responsive 3/2/1 grid and a small visibility/reduced-motion-aware client cover handle the requested rotation. Native responsive derivative delivery and per-request withdrawal remain. Homepage photography, Singapore, Hotels, readonly Trips and working admin workflows are preserved.

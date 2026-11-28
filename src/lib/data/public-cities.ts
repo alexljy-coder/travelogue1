@@ -5,7 +5,7 @@ import { validSlug } from './public-places';
 
 type Client = SupabaseClient<Database>;
 type Collection = Database['public']['Functions']['public_city_collections']['Returns'][number];
-export const cityUrl = (city: Collection) => `/photos/${city.country_code.toLowerCase()}/${city.city_slug}`;
+export const cityUrl = (city: Collection) => `/world/${city.country_code.toLowerCase()}/${city.city_slug}`;
 function contextualize(photo: PublicPhoto, city: Collection) {
   return { ...photo, place: { city: city.city_name, country: city.country_name, country_code: city.country_code, trip: null, location: null } };
 }
@@ -26,10 +26,14 @@ export async function queryCityIndex(client: Client,page: number) {
     return photo?.city_id===city.city_id ? [{...city,cover:contextualize(photo,city)}] : [];
   }),hasNext:rows.length>PAGE_SIZE};
 }
-export async function queryCityGallery(client: Client,code: string,slug: string,page: number) {
-  if(!/^[a-z]{2}$/i.test(code)||!validSlug(slug)) return null;
+export async function queryPublicCity(client:Client,code:string,slug:string){
+  if(!/^[a-z]{2}$/i.test(code)||!validSlug(slug))return null;
   const [city]=await collections(client,{p_country_code:code.toUpperCase(),p_city_slug:slug});
-  if(!city) return null;
+  return city??null;
+}
+export async function queryCityGallery(client: Client,code: string,slug: string,page: number) {
+  const city=await queryPublicCity(client,code,slug);
+  if(!city)return null;
   const [hero,gallery]=await Promise.all([
     archivePhotos(client).eq('city_id',city.city_id).eq('id',city.photo_id).maybeSingle(),
     archivePhotos(client).eq('city_id',city.city_id).neq('id',city.photo_id).range((page-1)*PAGE_SIZE,page*PAGE_SIZE),

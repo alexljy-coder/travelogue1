@@ -13,7 +13,7 @@ export default async function SingaporePage({ searchParams }: { searchParams: Pr
     <header className="journey-heading"><h1>Singapore</h1><p className="archive-home-line">Home.</p></header>
     {archive.unavailable ? <div className="archive-empty"><p>Singapore is temporarily unavailable. Please try again later.</p></div> : <>
       {archive.opening && <JourneyOpening photo={archive.opening} />}
-      <section id="photos" aria-labelledby="singapore-recent"><div className="archive-section-heading"><h2 id="singapore-recent">Recently</h2><Link href="/photos">Global photography</Link></div>
+      <section id="photos" aria-labelledby="singapore-recent"><div className="archive-section-heading"><h2 id="singapore-recent">Recently</h2><Link href="/world">World photography</Link></div>
         {archive.nice.photos.some(photo => photo.id !== archive.opening?.id) ? <PhotoGrid photos={archive.nice.photos.filter(photo => photo.id !== archive.opening?.id)} /> : <p>{archive.opening ? 'No additional published photographs.' : 'No published Singapore photographs yet.'}</p>}
         <SectionPages base="/singapore" values={values} name="photos" page={pages.photos} hasNext={archive.nice.hasNext} />
       </section>

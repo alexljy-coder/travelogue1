@@ -120,3 +120,12 @@
 .city-directory-card { display:block; text-decoration:none; }
 .city-directory-card h3 { margin:1rem 0 .3rem; overflow-wrap:anywhere; }
 .city-directory-card:hover h3 { text-decoration:underline; }
+
+.world-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3rem 2rem; align-items:start; }
+.world-cover { position:relative; overflow:hidden; }
+.world-cover-frame { position:absolute; inset:0; opacity:0; transition:opacity 650ms ease; }
+.world-cover-frame[data-visible=true] { opacity:1; }
+.world-cover-frame img { display:block; width:100%; height:100%; object-fit:contain; }
+@media(max-width:1000px){.world-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){.world-grid{grid-template-columns:1fr;}}
+@media(prefers-reduced-motion:reduce){.world-cover-frame{transition:none;}}

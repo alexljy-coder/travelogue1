@@ -2,6 +2,8 @@
 import { readFile } from 'node:fs/promises';
 import { createTestDatabase } from '../tests/database';
 import { createAnonymousClient } from '../tests/public-client';
+import {queryWorldIndex} from '../src/lib/data/public-world';
+import {queryCityGallery} from '../src/lib/data/public-cities';
 import { queryHotelIndex, queryHotel, hotelPresentation } from '../src/lib/data/public-hotels';
 import { queryTripIndex, queryTrip, queryLocation, publicCover, contextualPhotos, tripGeography, tripPlaces, locationGeography, locationTrips } from '../src/lib/data/public-places';
 import { archivePhotos, attachContexts, queryPhoto, selectHomepagePhotos } from '../src/lib/data/public-photos';
@@ -19,7 +21,8 @@ try {
  const requests:string[]=[]; const c=createAnonymousClient(db,requests);
  const routes:Record<string,()=>Promise<unknown>>={
   '/':async()=>{const [f,r]=await Promise.all([archivePhotos(c).eq('classification','nice').eq('featured',true).limit(1),archivePhotos(c).eq('classification','nice').limit(9)]);return attachContexts(c,selectHomepagePhotos(f.data??[],r.data??[],10));},
-  '/photos':async()=>attachContexts(c,(await archivePhotos(c).eq('classification','nice').limit(25)).data??[]),
+  '/world':()=>queryWorldIndex(c,1),
+  '/world/[countryCode]/[citySlug]':()=>queryCityGallery(c,'VC','city',1),
   '/singapore':async()=>Promise.all([singaporeOpening(c),singaporePhotos(c,'nice'),singaporePhotos(c,'record'),singaporePlaces(c)]),
   '/trips':()=>queryTripIndex(c),
   '/trips/[slug]':async()=>{const t=(await queryTrip(c,'published-trip'))!;const cover=await publicCover(c,'trip_id',t);return Promise.all([tripGeography(c,t.id),tripPlaces(c,t.id),contextualPhotos(c,'trip_id',t.id,'nice',1,cover?.id),contextualPhotos(c,'trip_id',t.id,'record')]);},

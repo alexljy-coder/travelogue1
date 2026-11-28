@@ -13,6 +13,18 @@ if(process.env.LOCAL_FIXTURE_PHOTO_EDIT==='1') await db.exec(`
  end; $$;
  create trigger fixture_rejected_edit before update on public.photos for each row execute function public.reject_fixture_edit();
 `);
+// Optional synthetic World cards for responsive/rotation browser checks only.
+if(process.env.LOCAL_FIXTURE_WORLD==='1'){
+ await db.exec("insert into public.countries(id,name,code,slug)values('10000000-0000-4000-8000-000000000003','World Country','WC','world-country')");
+ for(const [index,name]of ['Athens','Berlin','Kaunas','London'].entries()){
+  const city=`20000000-0000-4000-8000-${String(index+10).padStart(12,'0')}`;
+  await db.query("insert into public.cities(id,country_id,name,slug)values($1,'10000000-0000-4000-8000-000000000003',$2,$3)",[city,name,name.toLowerCase()]);
+  for(let n=0;n<(index===0?2:1);n++){
+   const id=`70000000-0000-4000-8000-${String(100+index*10+n).padStart(12,'0')}`;
+   await db.query("insert into public.photos(id,filename,storage_key,file_hash,width,height,file_size,classification,context,status,processing_status,city_id,featured,editorial_order)values($1::uuid,'world.jpg',$1::text,repeat('c',64),$2,$3,100,$4,'travel','published','ready',$5,$6,$7)",[id,n===1?800:1200,n===1?1200:800,index===2?'record':'nice',city,index<2,n]);
+  }
+ }
+}
 const transport=createAnonymousFetch(db,[],'sb_publishable_fixture_only');
 const server=createServer(async(req,res)=>{
  try{

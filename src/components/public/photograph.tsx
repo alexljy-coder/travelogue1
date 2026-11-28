@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { derivativeEdges, legacyDerivativeEdges, derivativeSize } from '@/lib/photos/model';
+import { derivativeEdges, legacyDerivativeEdges, derivativeSize } from '@/lib/photos/representations';
 import type { PhotoWithContext } from '@/lib/data/public-photos';
 import { publicVariants } from '@/lib/photos/public-image';
-export function photoLabel(photo: PhotoWithContext) {
+export type PhotographPhoto=Pick<PhotoWithContext,'id'|'width'|'height'|'derivative_profile'|'caption'|'place'>;
+export function photoLabel(photo: PhotographPhoto) {
   return photo.caption || [photo.place.location || photo.place.hotel, photo.place.city, photo.place.country].filter(Boolean).join(', ') || 'Photograph';
 }
 export function responsiveSources(photo: Pick<PhotoWithContext, 'id' | 'width' | 'height'> & { derivative_profile?: number }) {
@@ -14,13 +15,13 @@ export function responsiveSources(photo: Pick<PhotoWithContext, 'id' | 'width' |
     return [`/photos/${photo.id}/image/${variant} ${width}w`];
   }).join(', ');
 }
-export function Photograph({ photo, priority = false, detail = false, sizes, heightLimit = 85 }: { photo: PhotoWithContext; priority?: boolean; detail?: boolean; sizes?: string; heightLimit?: number }) {
+export function Photograph({ photo, priority = false, detail = false, sizes, heightLimit = 85, onLoad, onError }: { photo: PhotographPhoto; onLoad?:()=>void; onError?:()=>void; priority?: boolean; detail?: boolean; sizes?: string; heightLimit?: number }) {
   const heightWidth = `${(heightLimit * photo.width / photo.height).toFixed(2)}vh`;
   // Native srcSet avoids optimizer/shared caching and redundant recompression.
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={`/photos/${photo.id}/image/${detail ? 'large' : 'thumbnail'}`} srcSet={responsiveSources(photo)}
     sizes={sizes ?? (detail ? `(max-width: 740px) min(calc(100vw - 32px), ${heightWidth}), (max-width: 1440px) min(calc(100vw - 80px), ${heightWidth}), min(1360px, ${heightWidth})` : '(max-width: 600px) calc(100vw - 32px), (max-width: 1000px) calc((100vw - 64px) / 2), calc((min(100vw, 1440px) - 112px) / 3)')}
-    width={photo.width} height={photo.height} alt={photoLabel(photo)} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} decoding="async" />;
+    width={photo.width} height={photo.height} alt={photoLabel(photo)} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} decoding="async" onLoad={onLoad} onError={onError} />;
 }
 export function PhotoCard({ photo, priority = false, sizes }: { photo: PhotoWithContext; priority?: boolean; sizes?: string }) {
   return <figure className="archive-photo"><Link href={`/photos/${photo.id}`} prefetch={false}><Photograph photo={photo} priority={priority} sizes={sizes} /></Link>

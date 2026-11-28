@@ -112,19 +112,20 @@ async function unusedPort() {
       }
       for (const path of ['/trips/missing-trip-for-smoke-7af9', '/locations/missing-location-for-smoke-7af9']) assert.equal((await fetch(`${base}${path}`)).status, 404);
     }
-    for (const path of ['/photos']) {
+    const legacyPhotos=await fetch(`${base}/photos`,{redirect:'manual'});assert.equal(legacyPhotos.status,308);assert.equal(legacyPhotos.headers.get('location'),'/world');
+    for (const path of ['/world']) {
       const response = await fetch(`${base}${path}`);
       assert.equal(response.status, 200);
       assert.match(response.headers.get('cache-control') ?? '', /no-store/);
       assert.equal(response.headers.get('set-cookie'), null);
       let html = await response.text();
-      const cityLink=html.match(/href="(\/photos\/[a-z]{2}\/[a-z0-9-]+)"/);
+      const cityLink=html.match(/href="(\/world\/[a-z]{2}\/[a-z0-9-]+)"/);
       if(cityLink){
         const city=await fetch(`${base}${cityLink[1]}`);
         assert.equal(city.status,200);
         html=await city.text();
         assert.match(html,/<h1>Found Along /);
-      } else if(!configured) assert.match(html,/City collections are temporarily unavailable/);
+      } else if(!configured) assert.match(html,/World collections are temporarily unavailable/);
 
       assert.doesNotMatch(html, /internal_notes|storage_key|file_hash|captured_at_offset_minutes|source\.jpg/);
       const photoLink = html.match(/href="(\/photos\/[0-9a-f-]{36})"/);
