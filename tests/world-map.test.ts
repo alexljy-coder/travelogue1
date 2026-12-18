@@ -3,14 +3,38 @@ import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {createClient} from '@supabase/supabase-js';
 import {randomUUID} from 'node:crypto';
-import {createTestDatabase} from './database';
+import {asRole,createTestDatabase} from './database';
 import {createAnonymousClient} from './public-client';
-import {queryWorldMap,MAP_BATCH_SIZE} from '../src/lib/data/public-map';
+import {queryWorldMap,MAP_BATCH_SIZE,mapProjection} from '../src/lib/data/public-map';
 import {summarizeMap,destinationBounds,countryBounds,polygonCode,validCoordinates,type MapDestination,type CountryBoundaries} from '../src/lib/maps/model';
 import type {Database} from '../src/types/database';
 const city='20000000-0000-4000-8000-000000000001',photo='70000000-0000-4000-8000-000000000001';
 const destination=(overrides:Partial<MapDestination>={}):MapDestination=>({id:'one',name:'London',countryId:'gb',countryCode:'GB',countryName:'United Kingdom',latitude:51.5,longitude:-0.12,url:'/world/gb/london',...overrides});
 async function fixture(){const db=await createTestDatabase();await db.exec(await readFile('supabase/tests/fixtures.sql','utf8'));return db;}
+test('anon reproduces the empty-embed 42501 with real column-only ACLs; explicit ID witness and existing Grid succeed without grants',async()=>{
+ const db=await fixture();try{
+ await asRole(db,'anon',null,async()=>{
+  const acl=(await db.query<{role:string;table_select:boolean;id_select:boolean;gps_select:boolean}>(`select current_user as role,
+    has_table_privilege(current_user,'public.photos','SELECT') table_select,
+    has_column_privilege(current_user,'public.photos','id','SELECT') id_select,
+    has_column_privilege(current_user,'public.photos','latitude','SELECT') gps_select`)).rows[0];
+  assert.deepEqual(acl,{role:'anon',table_select:false,id_select:true,gps_select:false});
+  await assert.rejects(db.query(`select c.id from public.cities c inner join lateral (
+    select jsonb_agg(witness) photos from (select p.* from public.photos p where p.city_id=c.id and p.context='travel' and p.status='published' limit 1)witness
+   )eligible on eligible.photos is not null`),(error:unknown)=>!!error&&typeof error==='object'&&'code' in error&&error.code==='42501');
+  for(const field of ['latitude','longitude','storage_key','file_hash','filename'])await assert.rejects(db.query(`select ${field} from public.photos`));
+  await assert.rejects(db.query('select coordinate_source,geonames_id from public.cities'));
+ });
+ const client=createAnonymousClient(db);
+ const legacy=await client.from('cities').select(mapProjection.replace('!inner(id)','!inner()')).eq('photos.context','travel').eq('photos.status','published').limit(1,{referencedTable:'photos'}).order('id').range(0,MAP_BATCH_SIZE-1);
+ assert.equal(legacy.error?.code,'42501');assert.match(legacy.error.message,/permission denied for table photos/);
+ const result=await queryWorldMap(client);assert.equal(result.destinations.length,1);assert.equal(result.destinations[0].id,city);
+ assert.doesNotMatch(JSON.stringify(result),/70000000|filename|storage_key|file_hash|coordinate_source|geonames_id/);
+ const {queryWorldIndex}=await import('../src/lib/data/public-world');
+ const grid=await queryWorldIndex(client,1);assert.equal(grid.cities.length,1);assert.equal(grid.cities[0].id,city);
+ await asRole(db,'anon',null,async()=>{assert.equal((await db.query<{allowed:boolean}>("select has_table_privilege(current_user,'public.photos','SELECT') allowed")).rows[0].allowed,false);await assert.rejects(db.query('select * from public.photos'));});
+ }finally{await db.close();}
+});
 test('map uses bounded City-only payload and existing anonymous Photo eligibility; no provenance/GPS/photo metadata',async()=>{
  const db=await fixture();try{
  await db.query("update public.cities set latitude=51.5,longitude=-0.12,coordinate_source='manual' where id=$1",[city]);
@@ -73,4 +97,26 @@ test('self-hosted map assets retain required country/territory identifiers and t
  for(const code of ['US','GU','CN','HK','SG'])assert.ok(features.some(row=>row.properties.code===code),code);
  assert.deepEqual(await readFile('public/maps/maplibre-worker-v6.22.0.mjs'),await readFile('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs'));
  assert.match(await readFile('public/maps/LICENSE-maplibre.txt','utf8'),/Redistribution and use/);
+});
+
+test('actual anon map retrieval includes Singapore, excludes Draft/Hotel-only destinations and preserves missing coordinates',async()=>{
+ const db=await fixture();try{
+ await db.exec("update public.countries set code='SG' where code='VC'");
+ const country=(await db.query<{id:string}>("select id from public.countries where code='SG'")).rows[0].id;
+ const second=randomUUID(),draft=randomUUID(),hotelOnly=randomUUID();
+ for(const [id,name]of [[second,'Singapore neighbourhood'],[draft,'Draft only'],[hotelOnly,'Hotel only']])await db.query('insert into public.cities(id,country_id,name,slug) values($1,$2,$3,$4)',[id,country,name,name.toLowerCase().replaceAll(' ','-')]);
+ const secondPhoto=randomUUID();
+ for(const [id,c,status]of [[secondPhoto,second,'published'],[randomUUID(),draft,'draft']])await db.query("insert into public.photos(id,filename,storage_key,file_hash,width,height,file_size,classification,context,status,processing_status,city_id) values($1::uuid,'fixture.jpg',$1::text,repeat('a',64),800,600,100,'record','travel',$3,'ready',$2)",[id,c,status]);
+ await db.query("update public.hotels set city_id=$1 where status='published'",[hotelOnly]);
+ const client=createAnonymousClient(db);
+ let result=await queryWorldMap(client);
+ assert.deepEqual(new Set(result.destinations.map(row=>row.id)),new Set([city,second]));
+ assert.equal(result.statistics.destinations,2);assert.equal(result.statistics.countries,1);assert.equal(result.markers.length,0);
+ assert.ok(result.destinations.every(row=>row.countryCode==='SG'&&row.url==='/singapore'));
+ await db.query('update public.cities set latitude=1.35,longitude=103.82 where id=any($1::uuid[])',[[city,second]]);
+ result=await queryWorldMap(client);assert.equal(result.markers.length,1);assert.equal(result.markers[0].url,'/singapore');assert.equal(result.statistics.mappedDestinations,2);
+ await db.query("update public.photos set status='draft' where id=$1",[secondPhoto]);
+ result=await queryWorldMap(client);assert.deepEqual(result.destinations.map(row=>row.id),[city]);
+ assert.doesNotMatch(JSON.stringify(result),/coordinate_source|geonames_id|filename|file_hash|storage_key/);
+ }finally{await db.close();}
 });

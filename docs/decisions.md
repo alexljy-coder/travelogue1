@@ -275,6 +275,12 @@ Use MapLibre GL JS 6.22.0 with checked-in Natural Earth 5.1.2 1:50m map units. T
 
 Map is `/world` default; explicit Map/Grid URLs use standard Next navigation and Grid pagination retains `view=grid`. Keep the existing Grid/photo design, homepage and navigation. Map has text-only popups, native clusters, coincident-point choices, north-locked flat projection and keyboard gallery links. WebGL/asset/library failure offers Grid. Disable wheel zoom/scroll trapping, use cooperative touch and permit full-world fitting on portrait screens.
 
-Reuse anonymous RLS via a narrow City query with an empty normal-published Photo inner embed; no migration/new RPC or all-Photo download. Statistics count distinct archive IDs rather than polygons. Countries without mapped points may be highlighted; missing destinations remain navigable. SG records count as stored but share one marker using a real approved point, linked to home. Use ISO_A2_EH/render-only UK→GB and never sovereign-parent mapping for GU/HK. No new coordinates or country reassignments.
+Reuse anonymous RLS via a narrow City query with an explicit, bounded normal-published Photo ID witness (corrected after the production empty-embed ACL regression); no migration/new RPC or all-Photo download. Statistics count distinct archive IDs rather than polygons. Countries without mapped points may be highlighted; missing destinations remain navigable. SG records count as stored but share one marker using a real approved point, linked to home. Use ISO_A2_EH/render-only UK→GB and never sovereign-parent mapping for GU/HK. No new coordinates or country reassignments.
 
 A no-store metadata endpoint refreshes visible maps on entry/focus/pageshow/30-second polling. Operational failure hides stale data, unchanged snapshots do not rebuild clusters, and existing per-request image authorization remains independent. Static basemap/worker assets contain no protected archive data. See [territory rules, limits and rollout](interactive-world-map.md).
+
+## M2 production ACL repair — explicit public Photo witness
+
+An empty PostgREST Photo embed internally selects `photos.*`; response omission does not protect SQL column access. Keep intentional anonymous column grants and RLS unchanged. Map retrieval now selects one public Photo ID per City as the same RLS eligibility witness used by Grid, then discards it from the map payload. No RPC/security-definer/migration/grant is necessary.
+
+Correct the local PostgREST adapter: its previous `EXISTS SELECT 1` approximation bypassed the wildcard permission error, despite correct local ACLs. Regression tests execute as actual anon, reproduce 42501 and preserve restricted-column denial. See [root cause and code-only rollout](world-map-permissions-regression.md).

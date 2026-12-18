@@ -441,3 +441,9 @@ Public data uses a narrow anonymous/RLS-filtered City projection and no-store me
 M2 verification: 142/142 tests passed; lint/typecheck/database type drift/production build passed. Chromium development and optimized-production Map suites passed at 1440/768/390/320px, including page scroll, world fitting, clusters/overlap links, no-coordinate country view, publication withdrawal, self-hosted assets, lazy engine loading and failure/empty states. Existing Grid/rotation/public-route checks passed. Public map server traces contain zero M1 dataset files. Safari remains explicitly unverified (Remote Automation disabled).
 
 Configured production route fixture smoke passed with explicit localhost-only expected-unavailable R2 mode; the default suite retains strict successful-WebP assertions. Real bucket delivery was not tested remotely. No runtime configuration variable was added.
+
+## M2 production World Map ACL regression
+
+Confirmed empty PostgREST Photo embed expands to internal `SELECT photos.*`, denied by intentional anonymous column-only privileges. Replaced it with one explicit public Photo ID witness per City, filtered by the existing normal/Published anonymous RLS and discarded from the returned map data. Fixed the test adapter's inaccurate `EXISTS SELECT 1` translation and added an actual-anon ACL regression. No migration, grant, RLS change, service-role use, storage change or hosted action. See [investigation and rollout](world-map-permissions-regression.md).
+
+ACL repair verification: 144/144 tests passed, including actual-anon 42501 reproduction, corrected query/Grid parity, unchanged restricted-column denials, SG/Hotel/Draft separation, missing points and withdrawal. Lint/typecheck/database type drift/production build passed. Code-only deployment; no database push or grant changes required/performed.

@@ -26,15 +26,24 @@ export function createAnonymousFetch(db: PGlite, requests: string[] = [], key = 
 
       assert.ok(['photos','locations','trips','cities','countries','trip_cities','trip_locations','hotels'].includes(table));
       const rawSelect = url.searchParams.get('select')!;
-      if(table==='cities'&&rawSelect.endsWith('photos!photos_city_id_fkey!inner()')){
-        assert.equal(rawSelect,'id,name,slug,country_id,latitude,longitude,countries!inner(id,name,code),photos!photos_city_id_fkey!inner()');
+      if(table==='cities'&&(rawSelect.endsWith('photos!photos_city_id_fkey!inner()')||rawSelect.endsWith('photos!photos_city_id_fkey!inner(id)'))){
+        const empty=rawSelect.endsWith('!inner()');
+        assert.equal(rawSelect,`id,name,slug,country_id,latitude,longitude,countries!inner(id,name,code),photos!photos_city_id_fkey!inner(${empty?'':'id'})`);
         assert.equal(url.searchParams.get('photos.context'),'eq.travel');assert.equal(url.searchParams.get('photos.status'),'eq.published');assert.equal(url.searchParams.get('photos.limit'),'1');assert.equal(url.searchParams.get('order'),'id.asc');
         requests.push('map:cities');
-        const operation=pending.then(()=>asRole(db,'anon',null,async()=>(await db.query(`select c.id,c.name,c.slug,c.country_id,c.latitude::double precision,c.longitude::double precision,jsonb_build_object('id',k.id,'name',k.name,'code',k.code) countries
+        // Mirror PostgREST readPlanToQuery/getJoin, not an idealized SELECT 1:
+        // an empty embed internally SELECTs *, then omits JSON at aggregation.
+        // This matters when anon has column grants but no table-level SELECT.
+        const operation=pending.then(()=>asRole(db,'anon',null,async()=>(await db.query(`select c.id,c.name,c.slug,c.country_id,c.latitude::double precision,c.longitude::double precision,jsonb_build_object('id',k.id,'name',k.name,'code',k.code) countries${empty?'':',eligible.photos'}
           from public.cities c join public.countries k on k.id=c.country_id
-          where exists(select 1 from public.photos p where p.city_id=c.id and p.context='travel' and p.status='published')
+          inner join lateral (select jsonb_agg(witness) photos from (
+            select ${empty?'p.*':'p.id'} from public.photos p
+            where p.city_id=c.id and p.context='travel' and p.status='published' limit 1
+          ) witness) eligible on eligible.photos is not null
           order by c.id limit $1 offset $2`,[Number(url.searchParams.get('limit')),Number(url.searchParams.get('offset')??0)])).rows));
-        pending=operation.then(()=>undefined,()=>undefined);return Response.json(await operation);
+        pending=operation.then(()=>undefined,()=>undefined);
+        try{return Response.json(await operation);}
+        catch(error){const denied=error as {code:string;message:string};return Response.json({code:denied.code,message:denied.message},{status:403});}
       }
       if(table==='cities'&&rawSelect.includes('photos!photos_city_id_fkey!inner')){
         assert.equal(rawSelect,'id,name,slug,countries!inner(code,name),photos!photos_city_id_fkey!inner(id,width,height,derivative_profile,classification,featured,caption)');
