@@ -1,0 +1,13 @@
+{
+  "source": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_map_units.geojson",
+  "version": "5.1.2",
+  "generatedAt": "2026-12-18T10:20:32.355958+00:00",
+  "license": "Public domain",
+  "sourceBytes": 3179420,
+  "sourceSha256": "b8d421aca6e9e08e8cdf09cc26af111cc3e0deba4fe915611d58ade71e8a4db0",
+  "features": 265,
+  "bytes": 1691078,
+  "gzipBytes": 568855,
+  "sha256": "813a0c8a9c4544407ce1cc825d9313486bf1426755009da9628d9c6b81d014e5",
+  "adaptations": "Map-unit ISO_A2_EH/name only; rounded common coordinates to 0.001 degrees; retained Natural Earth 1:50m generalization."
+}

@@ -14,6 +14,14 @@ async function unusedPort() {
   return address.port;
 }
 
+// Local fixture has real SQL/RLS but deliberately no object-store credentials.
+// Opt in explicitly; default production smoke still requires successful WebP.
+const noR2Fixture=process.env.SMOKE_NO_R2_FIXTURE==='1';
+if(noR2Fixture){
+  assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL,'http://127.0.0.1:54329');
+  console.log('Local fixture: R2 is intentionally unavailable; expecting fail-closed 503, not live image delivery.');
+}
+
 // NEXT_PUBLIC variables are frozen into a production build. Test that build's
 // actual configuration; config validation is separately covered by unit tests.
 {
@@ -112,8 +120,15 @@ async function unusedPort() {
       }
       for (const path of ['/trips/missing-trip-for-smoke-7af9', '/locations/missing-location-for-smoke-7af9']) assert.equal((await fetch(`${base}${path}`)).status, 404);
     }
+    const mapData=await fetch(`${base}/world/data`);
+    assert.ok([200,503].includes(mapData.status));
+    assert.match(mapData.headers.get('cache-control')??'',/no-store/);
+    assert.equal(mapData.headers.get('set-cookie'),null);
+    const mapBody=await mapData.text();
+    assert.doesNotMatch(mapBody,/geonames_id|coordinate_source|storage_key|file_hash|internal_notes|source\.jpg/);
+    if(mapData.status===503){assert.match(mapBody,/temporarily unavailable/);assert.doesNotMatch(mapBody,/statistics/);}
     const legacyPhotos=await fetch(`${base}/photos`,{redirect:'manual'});assert.equal(legacyPhotos.status,308);assert.equal(legacyPhotos.headers.get('location'),'/world');
-    for (const path of ['/world']) {
+    for (const path of ['/world', '/world?view=map', '/world?view=grid']) {
       const response = await fetch(`${base}${path}`);
       assert.equal(response.status, 200);
       assert.match(response.headers.get('cache-control') ?? '', /no-store/);
@@ -125,7 +140,7 @@ async function unusedPort() {
         assert.equal(city.status,200);
         html=await city.text();
         assert.match(html,/<h1>Found Along /);
-      } else if(!configured) assert.match(html,/World collections are temporarily unavailable/);
+      } else if(!configured) assert.match(html,path.includes('view=grid')?/World collections are temporarily unavailable/:/World map destinations are temporarily unavailable/);
 
       assert.doesNotMatch(html, /internal_notes|storage_key|file_hash|captured_at_offset_minutes|source\.jpg/);
       const photoLink = html.match(/href="(\/photos\/[0-9a-f-]{36})"/);
@@ -135,11 +150,14 @@ async function unusedPort() {
         assert.match(detail.headers.get('cache-control') ?? '', /no-store/);
         assert.doesNotMatch(await detail.text(), /internal_notes|storage_key|file_hash|source\.jpg/);
         const image = await fetch(`${base}${photoLink[1]}/image/thumbnail`, { headers: { cookie: 'sb-test-auth-token=invalid' } });
-        assert.equal(image.status, 200);
-        assert.equal(image.headers.get('content-type'), 'image/webp');
         assert.match(image.headers.get('cache-control') ?? '', /no-store/);
-        const bytes = new Uint8Array(await image.arrayBuffer());
-        assert.equal(new TextDecoder().decode(bytes.slice(8, 12)), 'WEBP');
+        if(noR2Fixture){assert.equal(image.status,503);assert.equal(image.headers.get('location'),null);}
+        else {
+          assert.equal(image.status, 200);
+          assert.equal(image.headers.get('content-type'), 'image/webp');
+          const bytes = new Uint8Array(await image.arrayBuffer());
+          assert.equal(new TextDecoder().decode(bytes.slice(8, 12)), 'WEBP');
+        }
         const missing = await fetch(`${base}/photos/ffffffff-ffff-4fff-8fff-ffffffffffff`);
         assert.equal(missing.status, 404);
         const hiddenImage = await fetch(`${base}/photos/ffffffff-ffff-4fff-8fff-ffffffffffff/image/large`);

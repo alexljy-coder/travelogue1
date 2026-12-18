@@ -431,3 +431,13 @@ New migration: `20261219000100_city_geographical_foundation.sql`. It adds proven
 M1 verification: 135/135 tests passed; lint, typecheck, database type drift and production build passed. Geography and existing World browser suites passed at 1440/768/390/320px, including inline import preservation, offline lookup fallback and safe anonymous rejection. Bundle tracing places country shards in admin routes and none in World/homepage routes. Exact hosted coverage and production cold-starts remain manual acceptance.
 
 Final M1 production route smoke passed, including `/admin/cities` authentication redirect. Verified trace payload is 246 country files (~10.4 MiB) on admin routes, excluding external-disk metadata; public World/homepage traces contain zero dataset files. All local preview/fixture servers were stopped.
+
+## M2 — Interactive World Map
+
+Implemented Map-default World view and explicit Map/Grid URLs/history, preserving the alphabetical 4:3/Featured Grid. Added a minimalist, self-hosted MapLibre map with Natural Earth map units, approved City markers, native clusters/coincident-point popups, country focus/highlighting, real archive totals, SG grouping, accessible gallery navigation and Grid fallbacks. No photo previews, Hotels, search, public GeoNames dataset or homepage redesign.
+
+Public data uses a narrow anonymous/RLS-filtered City projection and no-store metadata endpoint, with current-state publication/coordinate refresh. No database migration, environment variable, paid map service, Cloudflare change or hosted deployment is required/performed. See [M2 implementation, geography licensing and manual rollout](interactive-world-map.md). Actual Safari remains unverified because Remote Automation is disabled; settings were not changed.
+
+M2 verification: 142/142 tests passed; lint/typecheck/database type drift/production build passed. Chromium development and optimized-production Map suites passed at 1440/768/390/320px, including page scroll, world fitting, clusters/overlap links, no-coordinate country view, publication withdrawal, self-hosted assets, lazy engine loading and failure/empty states. Existing Grid/rotation/public-route checks passed. Public map server traces contain zero M1 dataset files. Safari remains explicitly unverified (Remote Automation disabled).
+
+Configured production route fixture smoke passed with explicit localhost-only expected-unavailable R2 mode; the default suite retains strict successful-WebP assertions. Real bucket delivery was not tested remotely. No runtime configuration variable was added.

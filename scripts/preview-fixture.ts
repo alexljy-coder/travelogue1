@@ -33,6 +33,17 @@ if(process.env.LOCAL_FIXTURE_GEOGRAPHY==='1'){
  for(const [id,name,code] of [['10000000-0000-4000-8000-000000000004','Lithuania','LT'],['10000000-0000-4000-8000-000000000005','United Kingdom','GB'],['10000000-0000-4000-8000-000000000006','Germany','DE']])await db.query('insert into public.countries(id,name,code,slug) values($1,$2,$3,$4)',[id,name,code,name.toLowerCase().replaceAll(' ','-')]);
  for(const [n,name,code,lat,lon]of [[20,'Kaunas','LT',null,null],[21,'London','GB',null,null],[22,'Unmatched Atlantis','LT',null,null],[23,'Manual Point','GB',51.5,-0.12]])await db.query("insert into public.cities(id,name,slug,country_id,latitude,longitude,coordinate_source) select $1,$2,$3,id,$4,$5,$6 from public.countries where code=$7",[`20000000-0000-4000-8000-${String(n).padStart(12,'0')}`,name,String(name).toLowerCase().replaceAll(' ','-'),lat,lon,lat===null?null:'manual',code]);
 }
+if(process.env.LOCAL_FIXTURE_MAP==='1'){
+ await db.exec("update public.cities set latitude=1.35,longitude=103.82 where id='20000000-0000-4000-8000-000000000001'");
+ const countries=[['GB','United Kingdom'],['US','United States'],['GU','Guam'],['CN','China'],['HK','Hong Kong']];
+ for(const [code,name]of countries)await db.query('insert into public.countries(name,code,slug) values($1,$2,$3)',[name,code,name.toLowerCase().replaceAll(' ','-')]);
+ const destinations=[['London','GB',51.5,-0.12],['London Nearby','GB',51.5,-0.12],['Missing Coordinates','GB',null,null],['New York','US',40.7,-74],['Guam','GU',13.45,144.8],['Beijing','CN',39.9,116.4],['Hong Kong','HK',22.3,114.16],['Singapore District','SG',1.4,103.9]];
+ for(const [index,[name,code,latitude,longitude]]of destinations.entries()){
+  const id=`90000000-0000-4000-8000-${String(index+1).padStart(12,'0')}`;
+  await db.query('insert into public.cities(id,name,slug,country_id,latitude,longitude) select $1,$2,$3,id,$4,$5 from public.countries where code=$6',[id,name,String(name).toLowerCase().replaceAll(' ','-'),latitude,longitude,code]);
+  await db.query("insert into public.photos(id,filename,storage_key,file_hash,width,height,file_size,classification,context,status,processing_status,city_id) values($1::uuid,'map.jpg',$1::text,repeat('f',64),800,600,100,'record','travel','published','ready',$2)",[`91000000-0000-4000-8000-${String(index+1).padStart(12,'0')}`,id]);
+ }
+}
 const transport=createAnonymousFetch(db,[],'sb_publishable_fixture_only');
 const server=createServer(async(req,res)=>{
  try{

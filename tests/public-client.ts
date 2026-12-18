@@ -26,6 +26,16 @@ export function createAnonymousFetch(db: PGlite, requests: string[] = [], key = 
 
       assert.ok(['photos','locations','trips','cities','countries','trip_cities','trip_locations','hotels'].includes(table));
       const rawSelect = url.searchParams.get('select')!;
+      if(table==='cities'&&rawSelect.endsWith('photos!photos_city_id_fkey!inner()')){
+        assert.equal(rawSelect,'id,name,slug,country_id,latitude,longitude,countries!inner(id,name,code),photos!photos_city_id_fkey!inner()');
+        assert.equal(url.searchParams.get('photos.context'),'eq.travel');assert.equal(url.searchParams.get('photos.status'),'eq.published');assert.equal(url.searchParams.get('photos.limit'),'1');assert.equal(url.searchParams.get('order'),'id.asc');
+        requests.push('map:cities');
+        const operation=pending.then(()=>asRole(db,'anon',null,async()=>(await db.query(`select c.id,c.name,c.slug,c.country_id,c.latitude::double precision,c.longitude::double precision,jsonb_build_object('id',k.id,'name',k.name,'code',k.code) countries
+          from public.cities c join public.countries k on k.id=c.country_id
+          where exists(select 1 from public.photos p where p.city_id=c.id and p.context='travel' and p.status='published')
+          order by c.id limit $1 offset $2`,[Number(url.searchParams.get('limit')),Number(url.searchParams.get('offset')??0)])).rows));
+        pending=operation.then(()=>undefined,()=>undefined);return Response.json(await operation);
+      }
       if(table==='cities'&&rawSelect.includes('photos!photos_city_id_fkey!inner')){
         assert.equal(rawSelect,'id,name,slug,countries!inner(code,name),photos!photos_city_id_fkey!inner(id,width,height,derivative_profile,classification,featured,caption)');
         assert.equal(url.searchParams.get('photos.context'),'eq.travel');assert.equal(url.searchParams.get('photos.status'),'eq.published');assert.equal(url.searchParams.get('countries.code'),'neq.SG');

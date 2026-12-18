@@ -13,7 +13,7 @@ async function images(context,requests){await context.route(/\/photos\/[^/]+\/im
 try{
  for(const width of [1440,768,390,320]){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'}),requests=[];await images(context,requests);const page=await context.newPage();
-  assert.equal((await page.goto(base+'/world')).status(),200);await page.getByRole('link',{name:'WORLD',exact:true}).waitFor();
+  assert.equal((await page.goto(base+'/world?view=grid')).status(),200);await page.getByRole('link',{name:'WORLD',exact:true}).waitFor();
   assert.equal(await page.locator('[aria-label="Featured photography"]').count(),0);
   assert.deepEqual(await page.locator('.world-grid h2').allTextContents(),['Found Along Athens','Found Along Berlin','Found Along Kaunas','Found Along London']);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -47,7 +47,7 @@ try{
   await page.screenshot({path:`/tmp/world-city-${width}.png`,fullPage:true});await context.close();console.log(width+'px layout, city navigation and reduced motion passed');
  }
  const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference'}),requests=[];await images(context,requests);const page=await context.newPage();
- await page.goto(base+'/world');await page.waitForFunction(()=>document.querySelector('.world-cover')?.dataset.rotating==='true');
+ await page.goto(base+'/world?view=grid');await page.waitForFunction(()=>document.querySelector('.world-cover')?.dataset.rotating==='true');
  assert.ok(!requests.some(url=>url.includes(second)),'Additional cover must wait for rotation');
  const height=await page.locator('.world-cover').first().evaluate(node=>node.getBoundingClientRect().height);
  await page.waitForFunction(id=>document.querySelector('.world-cover [data-visible="true"] img')?.getAttribute('src')?.includes(id),second,{timeout:11000});

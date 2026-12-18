@@ -312,3 +312,11 @@ City already has optional numeric latitude/longitude with range/pair checks. Ret
 The reusable geographical service reads a checked-in, server-only GeoNames cities1000 snapshot with focused region/island/territory supplements. Country-sharded gzip data is lazily indexed in Node with an eight-country cache, never shipped as public assets. Runtime lookup uses names/country only, no Photo GPS, external API calls or credentials. Exact published aliases and normalized Unicode/ASCII matches produce unique/ambiguous/no-match results; no fuzzy or cross-country auto-acceptance.
 
 `/admin/cities` adds paginated coordinate management and lookup-review-approve backfill. The existing inline City creator gains optional debounced lookup/manual/blank coordinates while preserving in-progress import state. Public pages, publication and image authorization remain unchanged. See [Geographical foundation](geographical-foundation.md) for dataset sizes/licensing, territory coverage, update procedure, rollout and future M2 inputs. Public Map remains deferred.
+
+## M2 — Interactive World Map
+
+World now defaults to a Map; `view=grid` retains the existing alphabetical 4:3/Featured directory. The views issue separate queries, and only Map mounts the lazily loaded MapLibre GL JS 6.22.0 engine. Natural Earth 5.1.2 1:50m map units and the matching module worker are checked-in, same-origin public assets. No tile/glyph/API service, key or public M1 gazetteer.
+
+A cookie-free anonymous City projection uses an empty published-normal-Photo inner embed as an eligibility EXISTS under existing RLS. Paginate City metadata in 500-row reads; return no Photo records. `/world/data` and Supabase reads are no-store. Refresh on entry/focus and every 30 seconds while visible; identical data does not rebuild the map. Current-state marker/highlight/statistics updates preserve parent visibility and private media behavior without a migration.
+
+Counts use distinct archive Country/City IDs, including missing coordinates and SG. Singapore has one deterministic marker linked to `/singapore`, while Grid still excludes it. Natural Earth ISO_A2_EH reconciles UK units and preserves US/GU and CN/HK distinctions; a render-only UK→GB alias never changes archive assignments/counts. See [World Map architecture, assets/licensing, browser checks and rollout](interactive-world-map.md).
