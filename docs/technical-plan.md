@@ -304,3 +304,11 @@ World-only responsive 3/2/1 grid and a small visibility/reduced-motion-aware cli
 Imports now accept 30 eligible JPEGs through three bounded per-file workers. The database batch RPC capacity is raised by a forward migration; source limits, immutable identities, recovery leases and per-photo processing/storage stay unchanged. Metadata requests remain small; no multi-original server request or background-job system is added.
 
 The authenticated Photos page serves one filtered/sorted 30/60/100-row page plus supporting geography/Hotel catalogs. Shared table/grid selection is confined to that page. Immediate inline/bulk mutations use the existing confirmed editor save path and current authenticated RLS client; failures return actual persisted values. Public pages, per-request visibility checks and image delivery are unchanged. See [admin productivity architecture, infrastructure limits, tests and rollout](admin-photo-productivity.md).
+
+## Map preparation M1 — Geographical foundation (2026-12-18)
+
+City already has optional numeric latitude/longitude with range/pair checks. Retain those fields and add nullable source/GeoNames ID through `20261219000100_city_geographical_foundation.sql`. Existing points/identities/photo relationships are not backfilled or rewritten. Admin coordinate writes are invoker RPCs with explicit replacement approval and optimistic snapshot checks.
+
+The reusable geographical service reads a checked-in, server-only GeoNames cities1000 snapshot with focused region/island/territory supplements. Country-sharded gzip data is lazily indexed in Node with an eight-country cache, never shipped as public assets. Runtime lookup uses names/country only, no Photo GPS, external API calls or credentials. Exact published aliases and normalized Unicode/ASCII matches produce unique/ambiguous/no-match results; no fuzzy or cross-country auto-acceptance.
+
+`/admin/cities` adds paginated coordinate management and lookup-review-approve backfill. The existing inline City creator gains optional debounced lookup/manual/blank coordinates while preserving in-progress import state. Public pages, publication and image authorization remain unchanged. See [Geographical foundation](geographical-foundation.md) for dataset sizes/licensing, territory coverage, update procedure, rollout and future M2 inputs. Public Map remains deferred.

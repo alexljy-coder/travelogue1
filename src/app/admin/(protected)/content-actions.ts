@@ -1,5 +1,6 @@
 'use server';
 
+import { validateGeographicalCoordinates } from '@/lib/geography/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth/require-admin';
@@ -72,18 +73,28 @@ export async function deleteLocation(id: string, _previous: FormState, form: For
 export type GeographyState = FormState & { city?: CityOption; country?: Country };
 export async function createCity(_previous: GeographyState, form: FormData): Promise<GeographyState> {
   const { client } = await requireAdmin();
-  const values = valuesFor(form, ['name', 'slug', 'country_id', 'latitude', 'longitude', 'country_name', 'country_code', 'country_slug']);
+  const values = valuesFor(form, ['name', 'slug', 'country_id', 'latitude', 'longitude', 'country_name', 'country_code', 'country_slug', 'coordinate_source', 'geonames_id']);
   values.slug ||= slugify(values.name);
   values.country_slug ||= slugify(values.country_name);
   const result = citySchema.safeParse(values);
   if (!result.success) return validationState(values, result.error.issues);
   const record = result.data;
+  let provenance;
+  try {
+    let code=record.country_code;
+    if(record.coordinate_source==='geonames' && record.country_id!=='new'){
+      const {data,error}=await client.from('countries').select('code').eq('id',record.country_id).single();
+      if(error||!data)return {error:'Unable to verify Country. Try again.',values};
+      code=data.code;
+    }
+    provenance=await validateGeographicalCoordinates({latitude:record.latitude,longitude:record.longitude,coordinate_source:record.coordinate_source??(record.latitude===null?null:'manual'),geonames_id:record.geonames_id},code);
+  }catch{return {error:'Coordinates could not be verified. Look up again, enter manual coordinates, or leave both empty.',values};}
   const { data: cityId, error } = await client.rpc('admin_create_city', {
     p_name: record.name, p_slug: record.slug, p_country_id: record.country_id === 'new' ? null : record.country_id,
     p_country_name: record.country_id === 'new' ? record.country_name : null,
     p_country_code: record.country_id === 'new' ? record.country_code : null,
     p_country_slug: record.country_id === 'new' ? record.country_slug : null,
-    p_latitude: record.latitude, p_longitude: record.longitude,
+    p_latitude: record.latitude, p_longitude: record.longitude, p_coordinate_source: provenance.coordinate_source, p_geonames_id: provenance.geonames_id,
   });
   if (error) return { error: databaseError(error), values };
   const { data: city, error: cityError } = await client.from('cities').select('*').eq('id', cityId!).single();

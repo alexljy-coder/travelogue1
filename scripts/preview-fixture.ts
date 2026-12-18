@@ -29,6 +29,10 @@ if(process.env.LOCAL_FIXTURE_MANAGER==='1'){
  for(let n=0;n<65;n++)await db.query("insert into public.photos(id,filename,storage_key,file_hash,width,height,file_size,classification,context,status,processing_status,city_id)values($1::uuid,$2,$1::text,repeat('d',64),800,600,100,'nice','travel','draft','ready',$3)",[
   `80000000-0000-4000-8000-${String(n).padStart(12,'0')}`,n===0?'manager-unassigned.jpg':`manager-${String(n).padStart(2,'0')}.jpg`,n===0?null:'20000000-0000-4000-8000-000000000001']);
 }
+if(process.env.LOCAL_FIXTURE_GEOGRAPHY==='1'){
+ for(const [id,name,code] of [['10000000-0000-4000-8000-000000000004','Lithuania','LT'],['10000000-0000-4000-8000-000000000005','United Kingdom','GB'],['10000000-0000-4000-8000-000000000006','Germany','DE']])await db.query('insert into public.countries(id,name,code,slug) values($1,$2,$3,$4)',[id,name,code,name.toLowerCase().replaceAll(' ','-')]);
+ for(const [n,name,code,lat,lon]of [[20,'Kaunas','LT',null,null],[21,'London','GB',null,null],[22,'Unmatched Atlantis','LT',null,null],[23,'Manual Point','GB',51.5,-0.12]])await db.query("insert into public.cities(id,name,slug,country_id,latitude,longitude,coordinate_source) select $1,$2,$3,id,$4,$5,$6 from public.countries where code=$7",[`20000000-0000-4000-8000-${String(n).padStart(12,'0')}`,name,String(name).toLowerCase().replaceAll(' ','-'),lat,lon,lat===null?null:'manual',code]);
+}
 const transport=createAnonymousFetch(db,[],'sb_publishable_fixture_only');
 const server=createServer(async(req,res)=>{
  try{
@@ -37,6 +41,15 @@ const server=createServer(async(req,res)=>{
   const admin=!!token && req.headers.authorization===`Bearer ${token}`;
   if(admin && req.url?.startsWith('/auth/v1/user')){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({id:adminId,aud:'authenticated',role:'authenticated',email:'fixture@example.invalid',app_metadata:{},user_metadata:{}}));return;}
   if(admin && req.url?.startsWith('/rest/v1/rpc/is_admin')){const rows=await asRole(db,'authenticated',adminId,()=>db.query<{is_admin:boolean}>('select public.is_admin()'));res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(rows.rows[0].is_admin));return;}
+  if(admin && req.method==='POST' && req.url?.startsWith('/rest/v1/rpc/admin_')){
+   const name=req.url.split('/').at(-1)!;
+   const parameters:Record<string,string[]>={admin_create_city:['p_name','p_slug','p_country_id','p_country_name','p_country_code','p_country_slug','p_latitude','p_longitude','p_coordinate_source','p_geonames_id'],admin_set_city_coordinates:['p_id','p_latitude','p_longitude','p_source','p_geonames_id','p_expected_latitude','p_expected_longitude','p_expected_source','p_expected_geonames_id','p_replace']};
+   if(!parameters[name])throw new Error('Unsupported fixture RPC');
+   const chunks:Buffer[]=[];for await(const part of req)chunks.push(Buffer.from(part));const body=JSON.parse(Buffer.concat(chunks).toString());
+   const args=parameters[name].map(key=>body[key]??null);
+   try{const data=await asRole(db,'authenticated',adminId,()=>db.query<{value:unknown}>(`select public.${name}(${args.map((_,n)=>'$'+(n+1)).join(',')}) as value`,args));res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(data.rows[0].value));return;}
+   catch(error){const e=error as {code:string;message:string};res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({code:e.code,message:e.message}));return;}
+  }
   if(admin && req.method==='PATCH' && req.url?.startsWith('/rest/v1/photos?')){
    const url=new URL('http://localhost'+req.url),chunks:Buffer[]=[];for await(const part of req)chunks.push(Buffer.from(part));
    const record=JSON.parse(Buffer.concat(chunks).toString());
@@ -54,7 +67,10 @@ const server=createServer(async(req,res)=>{
   if(admin && req.url?.startsWith('/rest/v1/') && ['GET','HEAD'].includes(req.method??'')){
    const url=new URL('http://localhost'+req.url),table=url.pathname.split('/').at(-1)!;
    if(!['hotels','photos','countries','cities','trips','import_items','import_batches'].includes(table))throw new Error('Unknown fixture table');
-   const select=url.searchParams.get('select')??'*';if(!/^(\*|[a-z_,]+)$/.test(select))throw new Error('Invalid fixture projection');
+   const select=url.searchParams.get('select')??'*';
+   const cityJoin=table==='cities'&&select.includes('countries(');
+   const projection=cityJoin?select.replace(/,?countries\(name,code\)/,''):select;
+   if(!/^(\*|[a-z_,]+)$/.test(projection))throw new Error('Invalid fixture projection');
    const values:string[]=[],where:string[]=[];
    for(const [key,value] of url.searchParams){
     if(['select','order','limit','offset'].includes(key))continue;
@@ -66,6 +82,8 @@ const server=createServer(async(req,res)=>{
     }
     if(!/^[a-z_]+$/.test(key))throw new Error('Invalid fixture filter');
     if(value.startsWith('eq.')){values.push(value.slice(3));where.push(`${key}=$${values.length}`);}
+    else if(value==='is.null')where.push(`${key} is null`);
+    else if(value.startsWith('in.(')&&value.endsWith(')')){const ids=value.slice(4,-1).split(',');where.push(`${key} in (${ids.map(id=>{values.push(id);return '$'+values.length;}).join(',')})`);}
     else if(key==='filename'&&value.startsWith('ilike.')){values.push(value.slice(6));where.push(`filename ilike $${values.length}`);}
     else throw new Error('Invalid fixture operator');
    }
@@ -75,7 +93,9 @@ const server=createServer(async(req,res)=>{
     return key+' '+direction+(nulls==='nullslast'?' nulls last':nulls==='nullsfirst'?' nulls first':'');
    });
    const sort=order.length?' order by '+order.join(','):'';
-   const rows=await asRole(db,'authenticated',adminId,()=>db.query(`select ${select} from public.${table}${filter}${sort} limit ${Number(url.searchParams.get('limit')??500)} offset ${Number(url.searchParams.get('offset')??0)}`,values));
+   const rows=await asRole(db,'authenticated',adminId,()=>db.query<Record<string,unknown>>(`select ${projection} from public.${table}${filter}${sort} limit ${Number(url.searchParams.get('limit')??500)} offset ${Number(url.searchParams.get('offset')??0)}`,values));
+   for(const row of rows.rows)for(const key of ['latitude','longitude','geonames_id'])if(row[key]!==null&&row[key]!==undefined)row[key]=Number(row[key]);
+   if(cityJoin){for(const row of rows.rows){const country=await db.query('select name,code from public.countries where id=$1',[row.country_id??(await db.query<{country_id:string}>('select country_id from public.cities where id=$1',[row.id])).rows[0]?.country_id]);row.countries=country.rows[0];}}
    const count=await db.query<{n:number}>(`select count(*)::integer n from public.${table}${filter}`,values);
    res.writeHead(200,{'Content-Type':'application/json','Content-Range':`0-${rows.rows.length-1}/${count.rows[0].n}`});res.end(req.method==='HEAD'?'':JSON.stringify(String(req.headers.accept).includes('vnd.pgrst.object')?rows.rows[0]:rows.rows));return;
   }

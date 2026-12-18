@@ -35,6 +35,8 @@ export const locationSchema = z.object({
 }).superRefine(pairedCoordinates);
 export const citySchema = z.object({
   name, slug, country_id: z.union([uuidSchema, z.literal('new')]), ...coordinates,
+  coordinate_source: z.enum(['','manual','geonames']).default('').transform(value=>value||null),
+  geonames_id: z.string().default('').transform(value=>value?Number(value):null).pipe(z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable()),
   country_name: z.string().trim().max(200), country_code: z.string().trim().toUpperCase(), country_slug: z.string().trim(),
 }).superRefine((data, ctx) => {
   pairedCoordinates(data, ctx);

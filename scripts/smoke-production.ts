@@ -51,7 +51,7 @@ async function unusedPort() {
     assert.ok(destination === '/admin/login?issue=unauthenticated' || destination === '/admin/login?issue=config');
     const configured = destination === '/admin/login?issue=unauthenticated';
     assert.match(admin.headers.get('cache-control') ?? '', /no-store/);
-    for (const path of ['/admin/hotels', '/admin/hotels/new', '/admin/hotels/50000000-0000-4000-8000-000000000001', '/admin/trips', '/admin/trips/new', '/admin/trips/30000000-0000-4000-8000-000000000001', '/admin/locations', '/admin/locations/new', '/admin/locations/40000000-0000-4000-8000-000000000001', '/admin/photos', '/admin/photos/import', '/admin/photos/70000000-0000-4000-8000-000000000001']) {
+    for (const path of ['/admin/cities', '/admin/hotels', '/admin/hotels/new', '/admin/hotels/50000000-0000-4000-8000-000000000001', '/admin/trips', '/admin/trips/new', '/admin/trips/30000000-0000-4000-8000-000000000001', '/admin/locations', '/admin/locations/new', '/admin/locations/40000000-0000-4000-8000-000000000001', '/admin/photos', '/admin/photos/import', '/admin/photos/70000000-0000-4000-8000-000000000001']) {
       const response = await fetch(`${base}${path}`, { redirect: 'manual' });
       assert.equal(response.status, 307, path);
       assert.equal(response.headers.get('location'), destination, path);

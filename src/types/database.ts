@@ -12,6 +12,8 @@ export type Database = {
           latitude: number | null;
           longitude: number | null;
           created_at: string;
+          coordinate_source: string | null;
+          geonames_id: number | null;
         };
         Insert: {
           id?: string;
@@ -21,6 +23,8 @@ export type Database = {
           latitude?: number | null;
           longitude?: number | null;
           created_at?: string;
+          coordinate_source?: string | null;
+          geonames_id?: number | null;
         };
         Update: {
           id?: string;
@@ -30,6 +34,8 @@ export type Database = {
           latitude?: number | null;
           longitude?: number | null;
           created_at?: string;
+          coordinate_source?: string | null;
+          geonames_id?: number | null;
         };
         Relationships: [
           { foreignKeyName: "cities_country_id_fkey"; columns: ["country_id"]; isOneToOne: false; referencedRelation: "countries"; referencedColumns: ["id"] },
@@ -487,7 +493,7 @@ export type Database = {
     Functions: {
       admin_begin_photo_delete: { Args: { p_id: string | null; p_token: string | null; }; Returns: undefined };
       admin_claim_photo_import: { Args: { p_id: string | null; p_token: string | null; p_phase: string | null; }; Returns: undefined };
-      admin_create_city: { Args: { p_name: string | null; p_slug: string | null; p_country_id?: string | null; p_country_name?: string | null; p_country_code?: string | null; p_country_slug?: string | null; p_latitude?: number | null; p_longitude?: number | null; }; Returns: string };
+      admin_create_city: { Args: { p_name: string | null; p_slug: string | null; p_country_id?: string | null; p_country_name?: string | null; p_country_code?: string | null; p_country_slug?: string | null; p_latitude?: number | null; p_longitude?: number | null; p_coordinate_source?: string | null; p_geonames_id?: number | null; }; Returns: string };
       admin_create_import_batch: { Args: { p_id: string | null; p_source_name: string | null; p_total: number | null; p_eligible: number | null; p_skipped: number | null; }; Returns: string };
       admin_delete_trip: { Args: { p_trip_id: string | null; }; Returns: undefined };
       admin_fail_photo_delete: { Args: { p_id: string | null; p_token: string | null; }; Returns: undefined };
@@ -503,6 +509,7 @@ export type Database = {
       admin_reserve_photo_import: { Args: { p_id: string | null; p_batch_id: string | null; p_filename: string | null; p_hash: string | null; p_size: number | null; p_classification: string | null; }; Returns: string };
       admin_save_hotel: { Args: { p_id: string | null; p_record: Json | null; }; Returns: string };
       admin_save_location: { Args: { p_id: string | null; p_city_id: string | null; p_name: string | null; p_slug: string | null; p_latitude?: number | null; p_longitude?: number | null; p_description?: string | null; p_status?: string | null; p_editorial_order?: number | null; p_trip_id?: string | null; }; Returns: string };
+      admin_set_city_coordinates: { Args: { p_id: string | null; p_latitude: number | null; p_longitude: number | null; p_source: string | null; p_geonames_id: number | null; p_expected_latitude: number | null; p_expected_longitude: number | null; p_expected_source: string | null; p_expected_geonames_id: number | null; p_replace?: boolean | null; }; Returns: undefined };
       admin_set_trip_city: { Args: { p_trip_id: string | null; p_city_id: string | null; p_sequence?: number | null; }; Returns: undefined };
       admin_set_trip_location: { Args: { p_trip_id: string | null; p_location_id: string | null; p_sequence?: number | null; p_visited_at?: string | null; }; Returns: undefined };
       city_is_singapore: { Args: { p_city_id: string | null; }; Returns: boolean };

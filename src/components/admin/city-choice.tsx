@@ -5,6 +5,8 @@ import { createCity, type GeographyState } from '@/app/admin/(protected)/content
 import type { CityOption, Country } from '@/lib/admin/catalog';
 import { slugify } from '@/lib/validation/content';
 import { Feedback, Field } from './form-fields';
+import { CoordinatePicker } from './coordinate-picker';
+import { emptyCoordinates,type CoordinateValues } from '@/lib/geography/model';
 import type { FormState } from '@/lib/admin/form-state';
 
 export function CityChoice({ formId, cities: initialCities, countries: initialCountries, value, onChange, state, filterCountry = false }: {
@@ -35,8 +37,11 @@ export function CityChoice({ formId, cities: initialCities, countries: initialCo
   </section>;
 }
 
-function CityCreator({ countries, onCreated }: { countries: Country[]; onCreated: (city: CityOption, country: Country) => void }) {
+export function CityCreator({ countries, onCreated }: { countries: Country[]; onCreated: (city: CityOption, country: Country) => void }) {
   const formId = useId();
+  const [name,setName]=useState('');
+  const [newCountryCode,setNewCountryCode]=useState('');
+  const [coordinates,setCoordinates]=useState<CoordinateValues>(emptyCoordinates);
   const [countryId, setCountryId] = useState(countries.length ? '' : 'new');
   const [slug, setSlug] = useState('');
   const [autoSlug, setAutoSlug] = useState(true);
@@ -51,23 +56,24 @@ function CityCreator({ countries, onCreated }: { countries: Country[]; onCreated
       setCountrySlug('');
       setAutoSlug(true);
       setAutoCountrySlug(true);
+      setCoordinates(emptyCoordinates);
     }
     return result;
   }, {});
   return <form id={formId} action={action} className="panel">
     <Feedback state={state} />
-    <Field formId={formId} state={state} name="name" label="City name (required)" required maxLength={200} onChange={(event) => { if (autoSlug) setSlug(slugify(event.target.value)); }} />
+    <Field formId={formId} state={state} name="name" label="City name (required)" required maxLength={200} onChange={(event) => { setName(event.target.value);if(coordinates.coordinate_source==='geonames')setCoordinates(emptyCoordinates);if (autoSlug) setSlug(slugify(event.target.value)); }} />
     <Field formId={formId} state={state} name="slug" label="City URL name (required)" value={slug} required maxLength={200} onChange={(event) => { setAutoSlug(false); setSlug(event.target.value); }} />
     <p className="hint">Suggested from the name. Edit it to distinguish different Cities with the same name.</p>
-    <div className="field"><label htmlFor={`${formId}-country`}>Country (required)</label><select id={`${formId}-country`} name="country_id" required value={countryId} onChange={(event) => setCountryId(event.target.value)}>
+    <div className="field"><label htmlFor={`${formId}-country`}>Country (required)</label><select id={`${formId}-country`} name="country_id" required value={countryId} onChange={(event) => {setCountryId(event.target.value);setCoordinates(emptyCoordinates);}}>
       <option value="">Select a Country</option>{countries.map((country) => <option key={country.id} value={country.id}>{country.name} ({country.code})</option>)}<option value="new">Create a new Country</option>
     </select><span className="field-error">{state.errors?.country_id}</span></div>
     {countryId === 'new' && <fieldset><legend>New Country</legend>
       <Field formId={formId} state={state} name="country_name" label="Country name (required)" required maxLength={200} onChange={(event) => { if (autoCountrySlug) setCountrySlug(slugify(event.target.value)); }} />
-      <Field formId={formId} state={state} name="country_code" label="Two-letter Country code (required)" required minLength={2} maxLength={2} placeholder="CN" />
+      <Field formId={formId} state={state} name="country_code" label="Two-letter Country code (required)" required minLength={2} maxLength={2} placeholder="CN" onChange={event=>{setNewCountryCode(event.target.value.toUpperCase());setCoordinates(emptyCoordinates);}} />
       <Field formId={formId} state={state} name="country_slug" label="Country URL name (required)" required value={countrySlug} onChange={(event) => { setAutoCountrySlug(false); setCountrySlug(event.target.value); }} />
     </fieldset>}
-    <div className="field-pair"><Field formId={formId} state={state} name="latitude" label="City latitude (optional)" type="number" step="any" min={-90} max={90} /><Field formId={formId} state={state} name="longitude" label="City longitude (optional)" type="number" step="any" min={-180} max={180} /></div>
+    <CoordinatePicker name={name} countryCode={countryId==='new'?newCountryCode:countries.find(country=>country.id===countryId)?.code??''} value={coordinates} onChange={setCoordinates}/>
     <p className="hint">Representative point only. Leave both coordinates empty if unknown. Matching identities are reused; existing coordinates are preserved.</p>
     <button disabled={pending} type="submit">{pending ? 'Saving City…' : 'Create or select City'}</button>
   </form>;

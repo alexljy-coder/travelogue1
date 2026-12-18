@@ -96,6 +96,7 @@ test('all workflow RPCs reject anonymous and unrelated authenticated users', asy
   const calls = [
     `select public.admin_reserve_city_photo_import(null,null,'x.jpg',repeat('a',64),10,'nice','${city}')`,
     "select public.admin_create_city('Intrusion','intrusion')",
+    `select public.admin_set_city_coordinates('${city}',1,2,'manual',null,null,null,null,null,false)`,
     `select public.admin_save_location(null,'${city}','Intrusion','intrusion')`,
     `select public.admin_set_trip_city('${trip}','${city}')`,
     `select public.admin_remove_trip_city('${trip}','${city}')`,
@@ -111,6 +112,6 @@ test('all workflow RPCs reject anonymous and unrelated authenticated users', asy
     }
   });
   const { rows } = await db.query<{ prosecdef: boolean; proconfig: string[] }>("select prosecdef,proconfig from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and proname like 'admin_%'");
-  assert.equal(rows.length, 20);
+  assert.equal(rows.length, 21);
   assert.ok(rows.every((row) => !row.prosecdef && row.proconfig.includes('search_path=""')));
 });
