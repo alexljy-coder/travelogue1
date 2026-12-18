@@ -15,14 +15,14 @@ export async function saveCityCoordinateChanges(input:unknown):Promise<Coordinat
  const {client}=await requireAdmin();
  const changes=z.array(coordinateChange).min(1).max(50).refine(rows=>new Set(rows.map(r=>r.id)).size===rows.length).parse(input);
  const {data:cities,error}=await client.from('cities').select('id,country_id').in('id',changes.map(c=>c.id));
- if(error||!cities)return changes.map(row=>({id:row.id,error:'Unable to verify Cities. Reload before retrying.'}));
+ if(error||!cities)return changes.map(row=>({id:row.id,error:'Unable to verify Destinations. Reload before retrying.'}));
  const {data:countries,error:countryError}=await client.from('countries').select('id,code').in('id',[...new Set(cities.map(c=>c.country_id))]);
  if(countryError||!countries)return changes.map(row=>({id:row.id,error:'Unable to verify countries. Reload before retrying.'}));
  const results:CoordinateResult[]=[];
  for(const change of changes){
   try{
    const city=cities.find(c=>c.id===change.id),country=countries.find(c=>c.id===city?.country_id);
-   if(!city||!country)throw new Error('City unavailable. Reload before retrying.');
+   if(!city||!country)throw new Error('Destination unavailable. Reload before retrying.');
    const c=change.coordinates;
    if(c.coordinate_source==='geonames'){
     const candidate=await geographicalCandidate(c.geonames_id!,country.code);
@@ -40,7 +40,7 @@ export async function lookupExistingCities(input:unknown):Promise<CityLookupRevi
  const {client}=await requireAdmin();
  const {ids,includeAssigned}=z.object({ids:z.array(z.uuid()).min(1).max(50),includeAssigned:z.boolean().default(false)}).parse(input);
  const {data,error}=await client.from('cities').select('id,name,latitude,longitude,coordinate_source,geonames_id,countries(name,code)').in('id',[...new Set(ids)]);
- if(error||!data)throw new Error('Unable to read Cities. Reload before retrying.');
+ if(error||!data)throw new Error('Unable to read Destinations. Reload before retrying.');
  const reviews:CityLookupReview[]=[];
  for(const city of data){
   const row:CityLookupReview={id:city.id,name:city.name,country_name:city.countries?.name??'',country_code:city.countries?.code??'',coordinates:{latitude:city.latitude,longitude:city.longitude,coordinate_source:city.coordinate_source as 'manual'|'geonames'|null,geonames_id:city.geonames_id}};

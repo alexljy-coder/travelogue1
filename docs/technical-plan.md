@@ -320,3 +320,21 @@ World now defaults to a Map; `view=grid` retains the existing alphabetical 4:3/F
 A cookie-free anonymous City projection uses an explicit `photos!photos_city_id_fkey!inner(id)` published-normal-Photo witness under existing RLS; one already-public ID is selected per City and discarded before returning the map payload. Empty embeds internally expand to `photos.*` in PostgREST and are incompatible with the column-only public grants. Paginate City metadata in 500-row reads; return no Photo records. `/world/data` and Supabase reads are no-store. Refresh on entry/focus and every 30 seconds while visible; identical data does not rebuild the map. Current-state marker/highlight/statistics updates preserve parent visibility and private media behavior without a migration.
 
 Counts use distinct archive Country/City IDs, including missing coordinates and SG. Singapore has one deterministic marker linked to `/singapore`, while Grid still excludes it. Natural Earth ISO_A2_EH reconciles UK units and preserves US/GU and CN/HK distinctions; a render-only UK→GB alias never changes archive assignments/counts. See [World Map architecture, assets/licensing, browser checks and rollout](interactive-world-map.md).
+
+
+## M1.1 — Expanded destination geography
+
+Admin geography is called Destination while the existing cities table, identities,
+relations, admin routes and public gallery URLs remain unchanged. The server-only
+GeoNames snapshot expands selected L/T/H natural features (plus natural caves)
+for US/AU/JP and existing supplements. Country-scoped matching adds generic
+feature-aware abbreviations, with explicit selection for multiple source IDs.
+Lookup/review does not overwrite existing/manual coordinates or change publication.
+No migration, new credentials, runtime provider, public map asset change or remote
+operation. See [scope, dataset measurements, coverage, licensing and rollout](expanded-destination-geography.md).
+
+M1.1 final snapshot: 528,304 records / 246 shards / 20,010,383 gzip bytes
+(previously 201,324 / 10,903,947 bytes). All requested destination probes return
+candidates; genuine ambiguities require selection. Complete automated suite:
+146/146; lint/typecheck/type-drift/build and local geography/World browser
+regressions pass. Hosted lookup latency/memory and Safari remain unverified.

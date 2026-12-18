@@ -37,25 +37,25 @@ try{
  await page.setViewportSize({width:1440,height:900});await page.goto(base+'/admin/photos/import');
  await page.locator('#import-files').setInputFiles({name:'held-batch.jpg',mimeType:'image/jpeg',buffer:Buffer.alloc(2000,5)});
  await page.locator('#bulk-classification').selectOption('nice');await page.getByRole('checkbox',{name:/no Personal photos/}).check();
- await page.getByText('Create a City',{exact:true}).click();
+ await page.getByText('Create a Destination',{exact:true}).click();
  // Existing countries hide the optional new-country inputs; find by city-name input.
- const form=page.locator('form').filter({has:page.getByLabel('City name (required)',{exact:true})});
+ const form=page.locator('form').filter({has:page.getByLabel('Destination name (required)',{exact:true})});
  await form.locator('select[name="country_id"]').selectOption('10000000-0000-4000-8000-000000000006');
- await page.getByLabel('City name (required)',{exact:true}).fill('München');
+ await page.getByLabel('Destination name (required)',{exact:true}).fill('München');
  await page.getByText('One exact country-matched suggestion selected.',{exact:false}).waitFor();
- assert.ok(Number(await page.getByLabel('City latitude (optional)',{exact:true}).inputValue())>40);
- await page.getByRole('button',{name:'Create or select City',exact:true}).click();
- await page.getByRole('status').filter({hasText:'City ready and selected above'}).waitFor();
+ assert.ok(Number(await page.getByLabel('Destination latitude (optional)',{exact:true}).inputValue())>40);
+ await page.getByRole('button',{name:'Create or select Destination',exact:true}).click();
+ await page.getByRole('status').filter({hasText:'Destination ready and selected above'}).waitFor();
  assert.equal(await page.getByLabel('Classification for held-batch.jpg',{exact:true}).inputValue(),'nice');
  assert.ok(await page.locator('#import-geography-city_id').inputValue());
  assert.equal(await page.getByRole('button',{name:'Import / retry failed files',exact:true}).isEnabled(),true);
  // Simulate only the lookup action failing. Multipart City creation remains live.
  await page.route('**/admin/photos/import',async route=>{const req=route.request();if(req.method()==='POST'&&req.headers()['content-type']?.startsWith('text/plain')&&req.postData()?.includes('Offline Lookup'))await route.abort('failed');else await route.continue();});
- await page.getByLabel('City name (required)',{exact:true}).fill('Offline Lookup');
+ await page.getByLabel('Destination name (required)',{exact:true}).fill('Offline Lookup');
  await page.getByRole('status').filter({hasText:'Lookup unavailable'}).waitFor();
  await page.getByRole('button',{name:'Leave coordinates empty',exact:true}).click();
- await page.getByRole('button',{name:'Create or select City',exact:true}).click();
- await page.getByRole('status').filter({hasText:'City ready and selected above'}).waitFor();
+ await page.getByRole('button',{name:'Create or select Destination',exact:true}).click();
+ await page.getByRole('status').filter({hasText:'Destination ready and selected above'}).waitFor();
  assert.equal(await page.getByLabel('Classification for held-batch.jpg',{exact:true}).inputValue(),'nice');
  await page.waitForFunction(()=>document.querySelector('#import-geography-city_id')?.selectedOptions[0]?.textContent?.includes('Offline Lookup'));
  const offlineId=await page.locator('#import-geography-city_id').inputValue();assert.equal((await city(offlineId)).latitude,null);

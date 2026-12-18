@@ -6,7 +6,7 @@ https://creativecommons.org/licenses/by/4.0/.
 Source format/license: https://download.geonames.org/export/dump/readme.txt.
 
 Adaptations: population-threshold city selection, selected administrative,
-island, named-hill and regional supplements, country sharding, compact JSON and
+island, mountain, valley, lake, waterfall, protected-park and regional supplements, country sharding, compact JSON and
 gzip encoding. Names, aliases, feature identifiers and coordinates originate
 from GeoNames. No archive names, Photos or private GPS are included.
 
@@ -20,5 +20,5 @@ Regenerate from the repository root with `python3 scripts/build-geography.py`
 geography tests/build before committing the updated snapshot. Production builds
 and requests do not download data or need geographical API credentials.
 
-See `docs/geographical-foundation.md` for architecture, coverage, rollout,
+See `docs/expanded-destination-geography.md` and `docs/geographical-foundation.md` for architecture, coverage, rollout,
 matching/territory policy, attribution and future M2 considerations.

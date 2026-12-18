@@ -98,11 +98,11 @@ export async function createCity(_previous: GeographyState, form: FormData): Pro
   });
   if (error) return { error: databaseError(error), values };
   const { data: city, error: cityError } = await client.from('cities').select('*').eq('id', cityId!).single();
-  if (cityError || !city) return { error: 'City saved, but the selector could not reload. Refresh this page.', values };
+  if (cityError || !city) return { error: 'Destination saved, but the selector could not reload. Refresh this page.', values };
   const { data: country, error: countryError } = await client.from('countries').select('*').eq('id', city.country_id).single();
-  if (countryError || !country) return { error: 'City saved, but the selector could not reload. Refresh this page.', values };
+  if (countryError || !country) return { error: 'Destination saved, but the selector could not reload. Refresh this page.', values };
   refresh();
-  return { message: 'City ready and selected above. Save or add it to the current record to finish.', city: { ...city, country_name: country.name }, country };
+  return { message: 'Destination ready and selected above. Save or add it to the current record to finish.', city: { ...city, country_name: country.name }, country };
 }
 
 export async function setTripCity(tripId: string, _previous: FormState, form: FormData): Promise<FormState> {

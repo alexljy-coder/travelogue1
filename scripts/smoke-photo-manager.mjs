@@ -49,7 +49,7 @@ try{
  await page.getByRole('checkbox',{name:`Select ${normal}`,exact:true}).check();await page.getByRole('checkbox',{name:`Select ${missing}`,exact:true}).check();
  const bulk=page.getByLabel('Bulk action',{exact:true});
  await bulk.selectOption('city');await page.getByRole('group',{name:'Selected photos'}).getByLabel('Bulk country',{exact:true}).selectOption('10000000-0000-4000-8000-000000000002');
- await page.getByRole('group',{name:'Selected photos'}).getByLabel('Bulk city',{exact:true}).selectOption('20000000-0000-4000-8000-000000000002');
+ await page.getByRole('group',{name:'Selected photos'}).getByLabel('Bulk destination',{exact:true}).selectOption('20000000-0000-4000-8000-000000000002');
  await page.getByRole('button',{name:'Apply to 2 selected'}).click();await waitSaved('2 saved · 0 failed');
  for(const action of ['nice','draft','published','featured','record']){await bulk.selectOption(action);await page.getByRole('button',{name:'Apply to 2 selected'}).click();await waitSaved('2 saved · 0 failed');}
  assert.equal(await page.getByLabel(`Classification for ${missing}`,{exact:true}).inputValue(),'record');assert.equal(await page.getByLabel(`Featured for ${normal}`,{exact:true}).isChecked(),false);

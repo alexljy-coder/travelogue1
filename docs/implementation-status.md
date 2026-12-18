@@ -447,3 +447,26 @@ Configured production route fixture smoke passed with explicit localhost-only ex
 Confirmed empty PostgREST Photo embed expands to internal `SELECT photos.*`, denied by intentional anonymous column-only privileges. Replaced it with one explicit public Photo ID witness per City, filtered by the existing normal/Published anonymous RLS and discarded from the returned map data. Fixed the test adapter's inaccurate `EXISTS SELECT 1` translation and added an actual-anon ACL regression. No migration, grant, RLS change, service-role use, storage change or hosted action. See [investigation and rollout](world-map-permissions-regression.md).
 
 ACL repair verification: 144/144 tests passed, including actual-anon 42501 reproduction, corrected query/Grid parity, unchanged restricted-column denials, SG/Hotel/Draft separation, missing points and withdrawal. Lint/typecheck/database type drift/production build passed. Code-only deployment; no database push or grant changes required/performed.
+
+
+## M1.1 — Expanded destination geography
+
+Admin geography is called Destination while the existing cities table, identities,
+relations, admin routes and public gallery URLs remain unchanged. The server-only
+GeoNames snapshot expands selected L/T/H natural features (plus natural caves)
+for US/AU/JP and existing supplements. Country-scoped matching adds generic
+feature-aware abbreviations, with explicit selection for multiple source IDs.
+Lookup/review does not overwrite existing/manual coordinates or change publication.
+No migration, new credentials, runtime provider, public map asset change or remote
+operation. See [scope, dataset measurements, coverage, licensing and rollout](expanded-destination-geography.md).
+
+M1.1 final snapshot: 528,304 records / 246 shards / 20,010,383 gzip bytes
+(previously 201,324 / 10,903,947 bytes). All requested destination probes return
+candidates; genuine ambiguities require selection. Complete automated suite:
+146/146; lint/typecheck/type-drift/build and local geography/World browser
+regressions pass. Hosted lookup latency/memory and Safari remain unverified.
+
+M1.1 production route smoke also passes. Traces confirm zero GeoNames country
+files on homepage/World/map-data routes, versus 246 / 20,010,383 bytes on admin
+routes. No public map download increase. Local fixture/preview servers stopped;
+no production backfill, hosted migration or deployment performed.

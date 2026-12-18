@@ -1,3 +1,5 @@
+> Current dataset and admin terminology are superseded by [M1.1 expanded destination geography](expanded-destination-geography.md). The schema and coordinate approval protections below remain unchanged.
+
 # M1 — Geographical foundation
 
 ## Existing model and migration

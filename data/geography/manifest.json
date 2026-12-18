@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-18T09:34:23.825385+00:00",
+  "generatedAt": "2026-12-18T16:17:56.403491+00:00",
   "license": "CC BY 4.0",
   "attribution": "GeoNames — https://www.geonames.org/ — CC BY 4.0. Adapted: selected features, normalized server lookup indexes and country sharding.",
   "base": "cities1000",
@@ -9,8 +9,49 @@
     "MY",
     "VN",
     "GU",
-    "HK"
+    "HK",
+    "US",
+    "AU",
+    "JP"
   ],
+  "selectedFeatureCodes": {
+    "L": [
+      "PRK",
+      "RESF",
+      "RESN",
+      "RESW",
+      "RGN"
+    ],
+    "T": [
+      "CAPE",
+      "CLF",
+      "CNYN",
+      "HLLS",
+      "ISL",
+      "ISLS",
+      "MT",
+      "MTS",
+      "PK",
+      "PKS",
+      "PLAT",
+      "RK",
+      "VAL",
+      "VALS",
+      "VLC"
+    ],
+    "S": [
+      "CAVE"
+    ],
+    "H": [
+      "BAY",
+      "FLLS",
+      "LGN",
+      "LK",
+      "LKC",
+      "LKS",
+      "LKSC"
+    ]
+  },
   "sources": [
     {
       "file": "countryInfo.txt",
@@ -31,7 +72,7 @@
       "url": "https://download.geonames.org/export/dump/featureCodes_en.txt",
       "bytes": 58642,
       "sha256": "d44f129c1cffdeabf759c99fe7ea5b84f615c7f3e7366fb76ccf990f408f6af7",
-      "lastModified": "Fri, 18 Dec 2026 02:42:37 GMT"
+      "lastModified": null
     },
     {
       "file": "cities1000.zip",
@@ -74,6 +115,27 @@
       "bytes": 121034,
       "sha256": "0761e8c883b596cdba3b8889dfb4fae5d7f8b591db267dcfbf5c2d020cba74c2",
       "lastModified": "Fri, 18 Dec 2026 02:47:05 GMT"
+    },
+    {
+      "file": "US.zip",
+      "url": "https://download.geonames.org/export/dump/US.zip",
+      "bytes": 71113854,
+      "sha256": "15a741aa0b32bd7938fced03b20132a223099bcd72a7d9dd82b6c2a59be9cbf1",
+      "lastModified": null
+    },
+    {
+      "file": "AU.zip",
+      "url": "https://download.geonames.org/export/dump/AU.zip",
+      "bytes": 5745266,
+      "sha256": "1a64a2e12694e9d4e916cd9814084c4567e05eca8720847b8e62c22cf55c28dd",
+      "lastModified": "Fri, 18 Dec 2026 02:44:57 GMT"
+    },
+    {
+      "file": "JP.zip",
+      "url": "https://download.geonames.org/export/dump/JP.zip",
+      "bytes": 4960215,
+      "sha256": "1c20ee4de0ee6c8d3bda03af8cc51f50c7149894540192f42742c6e72228ea13",
+      "lastModified": null
     }
   ],
   "countries": [
@@ -168,10 +230,10 @@
     {
       "country": "AU",
       "file": "AU.json.gz",
-      "records": 3834,
-      "bytes": 139084,
-      "jsonBytes": 978549,
-      "sha256": "4ed1c2eb5f371a2a9202e1e352befedf805e6e2676d9a41aa3a8409d2c208576"
+      "records": 31144,
+      "bytes": 837890,
+      "jsonBytes": 7165271,
+      "sha256": "390433db57d9dc6c38866508356220800790d0a569d635cf73a66cc38b96d28f"
     },
     {
       "country": "AW",
@@ -672,10 +734,10 @@
     {
       "country": "GB",
       "file": "GB.json.gz",
-      "records": 19774,
-      "bytes": 624734,
-      "jsonBytes": 5012686,
-      "sha256": "e74444dc841075f4030dd9c59766a428c1778eaa5245504f0a9e51dc25ec2936"
+      "records": 24548,
+      "bytes": 766254,
+      "jsonBytes": 6097156,
+      "sha256": "ba3abb0c7dcdf9485180ed1c01e6bd66bce48626089cd24e4dc9ed751213b870"
     },
     {
       "country": "GD",
@@ -792,10 +854,10 @@
     {
       "country": "GU",
       "file": "GU.json.gz",
-      "records": 55,
-      "bytes": 4955,
-      "jsonBytes": 20224,
-      "sha256": "5d69f2c0999b130b347ea5af9af5aff8d3523b36339e880854aa024eb396d842"
+      "records": 169,
+      "bytes": 8715,
+      "jsonBytes": 46019,
+      "sha256": "14f24dc0f0d6988394676828004d68d23b3237e00e2c15da18b2c0e3414831e6"
     },
     {
       "country": "GW",
@@ -816,10 +878,10 @@
     {
       "country": "HK",
       "file": "HK.json.gz",
-      "records": 478,
-      "bytes": 25573,
-      "jsonBytes": 138947,
-      "sha256": "532e1e2944d0661972932411fc2c13d879c534c463f2b0bb91561106e92284c3"
+      "records": 700,
+      "bytes": 36943,
+      "jsonBytes": 198475,
+      "sha256": "541b78954632ebaea94810a04d125090b83a935ef7cbc9c0f1a0bd13eb2d4dce"
     },
     {
       "country": "HN",
@@ -960,10 +1022,10 @@
     {
       "country": "JP",
       "file": "JP.json.gz",
-      "records": 2160,
-      "bytes": 141796,
-      "jsonBytes": 695347,
-      "sha256": "fc57e850b40e09508b78587ed498400616718db3d83014df26520e5701975306"
+      "records": 12564,
+      "bytes": 674477,
+      "jsonBytes": 3628102,
+      "sha256": "bd7aa9a4690bccd30d9cb4a4fc7d7d52d53368915afa05fdbe2ec1e65e492878"
     },
     {
       "country": "KE",
@@ -1312,10 +1374,10 @@
     {
       "country": "MY",
       "file": "MY.json.gz",
-      "records": 2353,
-      "bytes": 85684,
-      "jsonBytes": 581284,
-      "sha256": "d8dd7c683908a99914c88eec716d0a284021106fe7df98b866a66ebda138eb32"
+      "records": 5247,
+      "bytes": 166116,
+      "jsonBytes": 1229720,
+      "sha256": "e70b8cf69034c623e835dca2d3c37c70221d5f745ee2db8cfce5e947a7c80e82"
     },
     {
       "country": "MZ",
@@ -1904,10 +1966,10 @@
     {
       "country": "US",
       "file": "US.json.gz",
-      "records": 17351,
-      "bytes": 1588497,
-      "jsonBytes": 7031083,
-      "sha256": "777e4b1c9b91a51256edb0b80a46d46686149b79f18f4d2618040d88a13335df"
+      "records": 294656,
+      "bytes": 9104920,
+      "jsonBytes": 72353082,
+      "sha256": "94bbbb6c9e8ffbd38b939044302027aeccf56d54d7f499d54b0a396bac82921c"
     },
     {
       "country": "UY",
@@ -1968,10 +2030,10 @@
     {
       "country": "VN",
       "file": "VN.json.gz",
-      "records": 12878,
-      "bytes": 424631,
-      "jsonBytes": 3630542,
-      "sha256": "4895421d9ce1847732b27d5f0a53d17e70822734bd582aed425d5610e0cb937e"
+      "records": 16835,
+      "bytes": 546075,
+      "jsonBytes": 4547797,
+      "sha256": "20977f022cec08b4ce92703609a9392872215deea1a8716060c6caa126a03e6a"
     },
     {
       "country": "VU",
@@ -2046,6 +2108,6 @@
       "sha256": "68b1eeeae7d52bd6f6615ef6705a58c0315d632249aae3ea47e8be8fe4c101cb"
     }
   ],
-  "records": 201324,
-  "bytes": 10903947
+  "records": 528304,
+  "bytes": 20010383
 }

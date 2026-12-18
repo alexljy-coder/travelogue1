@@ -6,9 +6,28 @@ export const lookupInput=z.object({name:z.string().trim().min(2).max(200),countr
 // NFKD + accent folding + published ASCII/alternate names provide conservative
 // transliteration. No fuzzy distance, population ranking or cross-country guess.
 export function normalizePlace(name:string){return name.normalize('NFKD').replace(/\p{M}/gu,'').toLocaleLowerCase('en').replace(/ß/g,'ss').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ø/g,'o').replace(/ł/g,'l').replace(/[^\p{L}\p{N}]/gu,'');}
+// Generic, feature-aware abbreviations; no fuzzy or example-specific aliases.
+export function lookupAliases(row:GeoCandidate):string[]{
+ const aliases=new Set(row.aliases.filter(Boolean));
+ for(const name of row.aliases){
+  if(['L.PRK','L.RESN','L.RESW','L.RESF'].includes(row.feature)){
+   const short=name.replace(/ (?:National Nature Reserve|National Park|Nature Reserve|State Park)$/i,'');
+   if(short.length>=3)aliases.add(short);
+  }
+  if(['T.ISL','T.ISLS'].includes(row.feature)){
+   const short=name.replace(/^(?:Pulau|Pulo|Kepulauan|Isle of) /i,'').replace(/ Islands?$/i,'');
+   if(short.length>=3)aliases.add(short);
+  }
+  if(row.countryCode==='JP'){
+   if(['T.MT','T.PK','T.VLC'].includes(row.feature)&&/[ -](?:san|zan|yama|dake)$/i.test(name))aliases.add('Mount '+name.replace(/[ -](?:san|zan|yama|dake)$/i,''));
+   if(['H.LK','H.LKC','H.LKS','H.LKSC'].includes(row.feature)&&/[ -]ko$/i.test(name))aliases.add('Lake '+name.replace(/[ -]ko$/i,''));
+  }
+ }
+ return [...aliases];
+}
 export function matchCandidates(records:readonly GeoCandidate[],name:string,countryCode:string,version='test'):GeoLookup{
  const key=normalizePlace(name);
- const matches=records.filter(row=>row.countryCode===countryCode&&row.aliases.some(alias=>normalizePlace(alias)===key));
+ const matches=records.filter(row=>row.countryCode===countryCode&&lookupAliases(row).some(alias=>normalizePlace(alias)===key));
  const unique=[...new Map(matches.map(row=>[row.id,row])).values()].sort((a,b)=>a.name.localeCompare(b.name)||a.id-b.id);
  return lookupResult(unique,version);
 }

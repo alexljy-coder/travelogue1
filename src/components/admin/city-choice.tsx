@@ -23,12 +23,12 @@ export function CityChoice({ formId, cities: initialCities, countries: initialCo
   const id = `${formId}-city_id`;
   return <section className="city-choice">
     {filterCountry && <div className="field"><label htmlFor={id+'-country'}>Country</label><select id={id+'-country'} value={countryId} onChange={event=>{setCountryFilter(event.target.value);onChange('');}}><option value="">All countries</option>{countries.map(country=><option key={country.id} value={country.id}>{country.name}</option>)}</select></div>}
-    <div className="field"><label htmlFor={id}>{filterCountry ? 'City' : 'City (required)'}</label><select form={formId} id={id} name="city_id" required={!filterCountry} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!state.errors?.city_id} aria-describedby={`${id}-error`}>
-      <option value="">Select a City</option>
+    <div className="field"><label htmlFor={id}>{filterCountry ? 'Destination' : 'Destination (required)'}</label><select form={formId} id={id} name="city_id" required={!filterCountry} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!state.errors?.city_id} aria-describedby={`${id}-error`}>
+      <option value="">Select a Destination</option>
       {options.map((city) => <option key={city.id} value={city.id}>{city.name} · {city.country_name} ({city.slug})</option>)}
     </select><span id={`${id}-error`} className="field-error">{state.errors?.city_id}</span></div>
-    {!cities.length && <p>No Cities yet. Create one below.</p>}
-    <details><summary>Create a City</summary><CityCreator countries={countries} onCreated={(city, country) => {
+    {!cities.length && <p>No Destinations yet. Create one below.</p>}
+    <details><summary>Create a Destination</summary><CityCreator countries={countries} onCreated={(city, country) => {
       setCities((current) => [...current.filter((item) => item.id !== city.id), city].sort((a, b) => a.name.localeCompare(b.name)));
       setCountries((current) => [...current.filter((item) => item.id !== country.id), country].sort((a, b) => a.name.localeCompare(b.name)));
       setCountryFilter(country.id);
@@ -62,9 +62,9 @@ export function CityCreator({ countries, onCreated }: { countries: Country[]; on
   }, {});
   return <form id={formId} action={action} className="panel">
     <Feedback state={state} />
-    <Field formId={formId} state={state} name="name" label="City name (required)" required maxLength={200} onChange={(event) => { setName(event.target.value);if(coordinates.coordinate_source==='geonames')setCoordinates(emptyCoordinates);if (autoSlug) setSlug(slugify(event.target.value)); }} />
-    <Field formId={formId} state={state} name="slug" label="City URL name (required)" value={slug} required maxLength={200} onChange={(event) => { setAutoSlug(false); setSlug(event.target.value); }} />
-    <p className="hint">Suggested from the name. Edit it to distinguish different Cities with the same name.</p>
+    <Field formId={formId} state={state} name="name" label="Destination name (required)" required maxLength={200} onChange={(event) => { setName(event.target.value);if(coordinates.coordinate_source==='geonames')setCoordinates(emptyCoordinates);if (autoSlug) setSlug(slugify(event.target.value)); }} />
+    <Field formId={formId} state={state} name="slug" label="Destination URL name (required)" value={slug} required maxLength={200} onChange={(event) => { setAutoSlug(false); setSlug(event.target.value); }} />
+    <p className="hint">Suggested from the name. Edit it to distinguish different Destinations with the same name.</p>
     <div className="field"><label htmlFor={`${formId}-country`}>Country (required)</label><select id={`${formId}-country`} name="country_id" required value={countryId} onChange={(event) => {setCountryId(event.target.value);setCoordinates(emptyCoordinates);}}>
       <option value="">Select a Country</option>{countries.map((country) => <option key={country.id} value={country.id}>{country.name} ({country.code})</option>)}<option value="new">Create a new Country</option>
     </select><span className="field-error">{state.errors?.country_id}</span></div>
@@ -73,8 +73,8 @@ export function CityCreator({ countries, onCreated }: { countries: Country[]; on
       <Field formId={formId} state={state} name="country_code" label="Two-letter Country code (required)" required minLength={2} maxLength={2} placeholder="CN" onChange={event=>{setNewCountryCode(event.target.value.toUpperCase());setCoordinates(emptyCoordinates);}} />
       <Field formId={formId} state={state} name="country_slug" label="Country URL name (required)" required value={countrySlug} onChange={(event) => { setAutoCountrySlug(false); setCountrySlug(event.target.value); }} />
     </fieldset>}
-    <CoordinatePicker name={name} countryCode={countryId==='new'?newCountryCode:countries.find(country=>country.id===countryId)?.code??''} value={coordinates} onChange={setCoordinates}/>
+    <p className="hint">A Destination can be a city, park, island, mountain, lake or region. Review the feature type before choosing coordinates.</p><CoordinatePicker name={name} countryCode={countryId==='new'?newCountryCode:countries.find(country=>country.id===countryId)?.code??''} value={coordinates} onChange={setCoordinates}/>
     <p className="hint">Representative point only. Leave both coordinates empty if unknown. Matching identities are reused; existing coordinates are preserved.</p>
-    <button disabled={pending} type="submit">{pending ? 'Saving City…' : 'Create or select City'}</button>
+    <button disabled={pending} type="submit">{pending ? 'Saving Destination…' : 'Create or select Destination'}</button>
   </form>;
 }

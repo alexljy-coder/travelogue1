@@ -284,3 +284,21 @@ A no-store metadata endpoint refreshes visible maps on entry/focus/pageshow/30-s
 An empty PostgREST Photo embed internally selects `photos.*`; response omission does not protect SQL column access. Keep intentional anonymous column grants and RLS unchanged. Map retrieval now selects one public Photo ID per City as the same RLS eligibility witness used by Grid, then discards it from the map payload. No RPC/security-definer/migration/grant is necessary.
 
 Correct the local PostgREST adapter: its previous `EXISTS SELECT 1` approximation bypassed the wildcard permission error, despite correct local ACLs. Regression tests execute as actual anon, reproduce 42501 and preserve restricted-column denial. See [root cause and code-only rollout](world-map-permissions-regression.md).
+
+
+## M1.1 — Expanded destination geography
+
+Admin geography is called Destination while the existing cities table, identities,
+relations, admin routes and public gallery URLs remain unchanged. The server-only
+GeoNames snapshot expands selected L/T/H natural features (plus natural caves)
+for US/AU/JP and existing supplements. Country-scoped matching adds generic
+feature-aware abbreviations, with explicit selection for multiple source IDs.
+Lookup/review does not overwrite existing/manual coordinates or change publication.
+No migration, new credentials, runtime provider, public map asset change or remote
+operation. See [scope, dataset measurements, coverage, licensing and rollout](expanded-destination-geography.md).
+
+M1.1 final snapshot: 528,304 records / 246 shards / 20,010,383 gzip bytes
+(previously 201,324 / 10,903,947 bytes). All requested destination probes return
+candidates; genuine ambiguities require selection. Complete automated suite:
+146/146; lint/typecheck/type-drift/build and local geography/World browser
+regressions pass. Hosted lookup latency/memory and Safari remain unverified.

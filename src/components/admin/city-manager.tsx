@@ -32,12 +32,12 @@ export function CityManager({cities,countries}:{cities:City[];countries:Country[
  }
  const updateReview=(id:string,patch:Partial<Review>)=>setReviews(old=>old.map(row=>row.id===id?{...row,...patch}:row));
  return <section>
-  <details><summary>Create a City</summary><CityCreator countries={countries} onCreated={()=>router.refresh()}/></details>
+  <details><summary>Create a Destination</summary><CityCreator countries={countries} onCreated={()=>router.refresh()}/></details>
   <button disabled={busy||!rows.some(city=>city.latitude===null)} onClick={()=>void lookup(rows.filter(city=>city.latitude===null).map(city=>city.id))}>Look up missing coordinates on this page</button>
   <p className="hint">Lookup never saves automatically. Review suggestions below and approve them. Existing/manual coordinates require explicit replacement approval.</p>
   {busy&&<p role="status">Working on geographical coordinates…</p>}{error&&<p role="alert" className="error">{error}</p>}
   {!!results.length&&<div role="status"><p>{results.filter(row=>!row.error).length} saved · {results.filter(row=>row.error).length} failed</p><ul>{results.map(row=><li key={row.id} className={row.error?'error':'success'}>{row.name??cities.find(city=>city.id===row.id)?.name??row.id}: {row.error??'Coordinates saved'}</li>)}</ul></div>}
-  {!rows.length&&<p>No Cities match this page.</p>}
+  {!rows.length&&<p>No Destinations match this page.</p>}
   <div className="table-wrap"><table><thead><tr><th>Destination</th><th>Country</th><th>Coordinates</th><th>Source</th><th>Manage</th></tr></thead><tbody>{rows.map(city=><tr key={city.id}><td>{city.name}</td><td>{city.country_name} ({city.country_code})</td><td>{city.latitude===null?'Missing':<>Assigned<br/>{city.latitude}, {city.longitude}</>}</td><td>{city.coordinate_source??(city.latitude===null?'—':'Unspecified (existing coordinates)')}{city.geonames_id&&<> · #{city.geonames_id}</>}</td><td><button disabled={busy} onClick={()=>void lookup([city.id],true)}>Look up {city.name}</button><ManualCoordinates key={`${city.id}:${city.latitude}:${city.longitude}:${city.coordinate_source}`} city={city} busy={busy} save={save}/></td></tr>)}</tbody></table></div>
   {!!reviews.length&&<section><h2>Review geographical suggestions</h2><p>No changes are saved until you approve. Names, slugs and Country assignments are retained.</p>
    <button disabled={busy} onClick={()=>setReviews(old=>old.map(row=>({...row,selected:row.result?.status==='unambiguous'&&(row.coordinates.latitude===null||row.replace)})))}>Select all unambiguous matches</button>

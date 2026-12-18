@@ -93,3 +93,30 @@ test('packaged country shards match the recorded manifest and remain server asse
  assert.equal(bytes,manifest.bytes);assert.equal(records,manifest.records);
  assert.match(await readFile('next.config.ts','utf8'),/outputFileTracingIncludes/);
 });
+
+test('feature-aware abbreviations preserve real ambiguity without preferring populated places',async()=>{
+ const {matchCandidates,lookupAliases}=await import('../src/lib/geography/model');
+ const base={countryCode:'US',countryName:'United States',region:'Utah',latitude:37,longitude:-113,featureName:'park'};
+ const park={...base,id:1,name:'Example National Park',feature:'L.PRK',aliases:['Example National Park']};
+ const town={...base,id:2,name:'Example',feature:'P.PPL',aliases:['Example']};
+ assert.deepEqual(lookupAliases(park),['Example National Park','Example']);
+ assert.equal(matchCandidates([park,town],'Example','US').status,'ambiguous');
+ assert.equal(matchCandidates([park,town],'Example National Park','US').candidates[0].id,1);
+ assert.equal(matchCandidates([park,town],'Example','AU').status,'none');
+ const mountain={...park,countryCode:'JP',feature:'T.VLC',aliases:['Example-san']};
+ const lake={...park,countryCode:'JP',feature:'H.LKC',aliases:['Example-ko']};
+ assert.ok(lookupAliases(mountain).includes('Mount Example'));assert.ok(lookupAliases(lake).includes('Lake Example'));
+ assert.ok(!lookupAliases({...mountain,feature:'P.PPL'}).includes('Mount Example'));
+});
+
+test('requested parks, islands, regions, mountains and lakes resolve from the generated GeoNames snapshot',async()=>{
+ for(const [countryCode,names] of Object.entries({
+  US:['Zion National Park','Yosemite National Park','Yellowstone National Park','Grand Canyon National Park','Bryce Canyon National Park','Death Valley National Park','Monument Valley'],
+  AU:['Blue Mountains','Uluru','Kakadu National Park','Grampians National Park','Cradle Mountain','Rottnest Island','Margaret River','Great Ocean Road'],
+  GB:['Cotswolds'],MY:['Langkawi'],VN:['Phu Quoc'],JP:['Mount Fuji','Lake Toya'],
+ }))for(const name of names){const result=await lookupDestination({name,countryCode});assert.notEqual(result.status,'none',name);assert.ok(result.candidates.every(row=>row.countryCode===countryCode));}
+ const abbreviated=await lookupDestination({name:'Zion',countryCode:'US'});assert.equal(abbreviated.status,'ambiguous');assert.ok(abbreviated.candidates.some(row=>row.feature==='L.PRK'));
+ const islands=await lookupDestination({name:'Langkawi',countryCode:'MY'});assert.ok(islands.candidates.some(row=>row.feature==='T.ISL'));assert.ok(islands.candidates.some(row=>row.feature==='T.ISLS'));
+ const manifest=JSON.parse(await readFile('data/geography/manifest.json','utf8'));
+ assert.ok(manifest.selectedFeatureCodes.L.includes('RESN'));assert.ok(manifest.selectedFeatureCodes.T.includes('VLC'));assert.ok(manifest.selectedFeatureCodes.H.includes('LKC'));
+});
