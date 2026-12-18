@@ -21,7 +21,7 @@ if(process.env.LOCAL_FIXTURE_WORLD==='1'){
   await db.query("insert into public.cities(id,country_id,name,slug)values($1,'10000000-0000-4000-8000-000000000003',$2,$3)",[city,name,name.toLowerCase()]);
   for(let n=0;n<(index===0?2:1);n++){
    const id=`70000000-0000-4000-8000-${String(100+index*10+n).padStart(12,'0')}`;
-   await db.query("insert into public.photos(id,filename,storage_key,file_hash,width,height,file_size,classification,context,status,processing_status,city_id,featured,editorial_order)values($1::uuid,'world.jpg',$1::text,repeat('c',64),$2,$3,100,$4,'travel','published','ready',$5,$6,$7)",[id,n===1?800:1200,n===1?1200:800,index===2?'record':'nice',city,index<2,n]);
+   await db.query("insert into public.photos(id,filename,storage_key,file_hash,width,height,file_size,classification,context,status,processing_status,city_id,featured,editorial_order)values($1::uuid,'world.jpg',$1::text,repeat('c',64),$2,$3,100,$4,'travel','published','ready',$5,$6,$7)",[id,n===1||index===1?800:index===2?2400:1200,n===1||index===1?1200:800,index===2?'record':'nice',city,index<2,n]);
   }
  }
 }

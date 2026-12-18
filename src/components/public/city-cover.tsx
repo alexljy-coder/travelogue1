@@ -30,7 +30,7 @@ export function CityCover({covers,position}:{covers:PhotographPhoto[];position:n
   return()=>clearTimeout(timer);
  },[fading,incoming]);
  const frames=incoming?[current,incoming]:[current];
- return <div ref={root} className="world-cover" style={{aspectRatio:`${covers[0].width}/${covers[0].height}`}} data-rotating={allowed&&nextCoverIndex(current.index,covers.length,failed)!==null}>
+ return <div ref={root} className="world-cover" data-rotating={allowed&&nextCoverIndex(current.index,covers.length,failed)!==null}>
  {frames.map(frame=><div key={frame.token} className="world-cover-frame" data-visible={!failed.has(frame.index)&&(frame.token===current.token?!fading:fading)} aria-hidden="true">
  <Photograph photo={covers[frame.index]} sizes="(max-width: 600px) calc(100vw - 32px), (max-width: 740px) calc((100vw - 64px) / 2), (max-width: 1000px) calc((100vw - 112px) / 2), calc((min(100vw, 1440px) - 144px) / 3)"
  onLoad={()=>setIncoming(next=>next?.token===frame.token&&!next.ready?{...next,ready:true}:next)}

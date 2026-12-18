@@ -6,9 +6,10 @@ if(!process.env.PLAYWRIGHT_MODULE_PATH)throw new Error('Set PLAYWRIGHT_MODULE_PA
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH),sharp=require('sharp');
 const landscape=await sharp({create:{width:1200,height:800,channels:3,background:'#a9a393'}}).webp().toBuffer();
 const portrait=await sharp({create:{width:800,height:1200,channels:3,background:'#8a938b'}}).webp().toBuffer();
+const panoramic=await sharp({create:{width:2400,height:800,channels:3,background:'#a3938a'}}).webp().toBuffer();
 const browser=await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE??'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
 const base='http://127.0.0.1:3031',first='70000000-0000-4000-8000-000000000100',second='70000000-0000-4000-8000-000000000101';
-async function images(context,requests){await context.route(/\/photos\/[^/]+\/image\/(tiny|thumbnail|medium|large)(\?.*)?$/,route=>{const url=route.request().url();requests.push(url);return route.fulfill({status:200,contentType:'image/webp',body:url.includes(second)?portrait:landscape});});}
+async function images(context,requests){await context.route(/\/photos\/[^/]+\/image\/(tiny|thumbnail|medium|large)(\?.*)?$/,route=>{const url=route.request().url();requests.push(url);return route.fulfill({status:200,contentType:'image/webp',body:url.includes(second)||url.includes('000000000110')?portrait:url.includes('000000000120')?panoramic:landscape});});}
 try{
  for(const width of [1440,768,390,320]){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'}),requests=[];await images(context,requests);const page=await context.newPage();
@@ -18,9 +19,21 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   assert.equal(await page.locator('.world-grid').evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length),width>1000?3:width>600?2:1);
   assert.equal(await page.locator('.world-cover[data-rotating="true"]').count(),0);
+  const frames=await page.locator('.world-cover').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {width:r.width,height:r.height};}));
+  assert.ok(frames.every(frame=>Math.abs(frame.width/frame.height-4/3)<0.01),'Every World cover has a fixed 4:3 frame');
+  assert.ok(frames.every(frame=>Math.abs(frame.height-frames[0].height)<1),'City cover heights align');
+  assert.ok(await page.locator('.world-cover img').evaluateAll(nodes=>nodes.every(node=>getComputedStyle(node).objectFit==='cover'&&getComputedStyle(node).objectPosition==='50% 50%')));
+  const columns=width>1000?3:width>600?2:1;
+  const titles=await page.locator('.world-grid h2').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
+  const subtitles=await page.locator('.world-grid .city-directory-card > p').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
+  for(let i=1;i<columns;i++){assert.ok(Math.abs(titles[i]-titles[0])<1);assert.ok(Math.abs(subtitles[i]-subtitles[0])<1);}
   await page.screenshot({path:`/tmp/world-index-${width}.png`,fullPage:true});
   await page.locator('.city-directory-card').first().click();await page.waitForURL(base+'/world/wc/athens');await page.locator('h1').filter({hasText:'Found Along Athens'}).waitFor();
   assert.equal(new URL(page.url()).pathname,'/world/wc/athens');
+  assert.equal(await page.locator('.world-cover').count(),0,'Fixed World frames must not enter City galleries');
+  const cityImage=page.locator('main img').first();await cityImage.waitFor();
+  const dimensions=await cityImage.evaluate(node=>({width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height,naturalWidth:node.naturalWidth,naturalHeight:node.naturalHeight}));
+  assert.ok(Math.abs(dimensions.width/dimensions.height-dimensions.naturalWidth/dimensions.naturalHeight)<0.02,'City gallery keeps original photograph proportions');
   const photoIds=await page.locator('main img').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('src').split('/')[2]));assert.equal(new Set(photoIds).size,photoIds.length);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   if(width===1440){
