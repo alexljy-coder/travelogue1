@@ -54,3 +54,19 @@ th, td { padding: .8rem .5rem; text-align: left; border-bottom: 1px solid #ddd8c
 
 .import-batch-table, .import-batch-table .table-wrap { min-width: 0; }
 .import-batch-table td { overflow-wrap: anywhere; }
+
+/* Private Photo Manager only. Public archive presentation is unchanged. */
+.photo-manager .manager-filters,.photo-manager .manager-toolbar,.photo-manager .manager-bulk{display:flex;flex-wrap:wrap;gap:1rem;align-items:end;margin-block:1rem}
+.photo-manager label{display:flex;flex-direction:column;gap:.3rem}
+.photo-manager .manager-toolbar label,.photo-manager .checkbox{flex-direction:row;align-items:center}
+.photo-manager .manager-controls{display:flex;flex-direction:column;gap:.5rem;min-width:10rem}
+.photo-manager .manager-table{min-width:68rem;width:100%}
+.photo-manager .manager-table img{width:90px;height:72px;object-fit:contain}
+.photo-manager .manager-table td{vertical-align:top;max-width:18rem;overflow-wrap:anywhere}
+.photo-manager .admin-photo-grid img{width:100%;height:220px;object-fit:contain}
+.photo-manager .admin-photo-grid p{overflow-wrap:anywhere}
+.photo-manager input,.photo-manager select{max-width:100%}
+.photo-manager fieldset{min-width:0}
+.photo-manager .manager-filters{max-width:none}
+.photo-manager .manager-filters>label{flex:1 1 10rem;min-width:0}
+.photo-manager .manager-bulk>label{min-width:0;max-width:100%}

@@ -110,3 +110,7 @@ Open Admin → Hotels → Hotel → Photos → Add Photos. The shared importer a
 The importer displays Starting / Reading / Preparing / Uploading / Processing / Finishing. Browser reads and network waits are bounded; a timeout is not proof that server work failed. Check Recent import status before retrying, and wait for an active lease to expire before cleanup. Do not delete Photo rows or R2 objects manually. If Reading fails, ensure the JPEG is fully downloaded to a local folder rather than waiting on iCloud/external storage. If only Safari still stops responding, use another browser temporarily and record the last displayed stage for diagnosis. Safari-specific hanging has not been reproduced directly; the new browser smoke uses Chromium/fake endpoints.
 
 This fix deploys through GitHub/Vercel only; no SQL or bucket changes. Test one local JPEG before another batch. Existing 25 MiB/80MP/ten-file limits, unchanged source/checksum, derivative profiles, Personal exclusion and private GPS/source behavior remain.
+
+## Admin productivity update (2026-12-18)
+
+Eligible import batches now allow 30 JPEGs with at most three files active per browser tab. Per-photo 25 MiB / 80 MP limits and all R2 settings/object identities remain unchanged. Apply the new batch-cap RPC migration before deploying the updated client. See [rollout and controlled acceptance](admin-photo-productivity.md); no new CORS, credential or bucket settings are needed.

@@ -298,3 +298,9 @@ UUID detail and private derivative delivery remain unchanged. See
 World is the primary city directory and canonical City route namespace. Existing Photos directory/city URLs redirect; UUID Photo pages/images remain. `public-world.ts` uses one anonymous bounded inner-embedded City/Country/Photo query, excludes SG before paging, and supplies at most four Featured candidates or one Nice/Record fallback per card. Existing City gallery reads/pagination are reused. See world-frontend.md. No schema migration, cover CMS, privileged public reads or storage changes.
 
 World-only responsive 3/2/1 grid and a small visibility/reduced-motion-aware client cover handle the requested rotation. Native responsive derivative delivery and per-request withdrawal remain. Homepage photography, Singapore, Hotels, readonly Trips and working admin workflows are preserved.
+
+## Admin photo productivity (2026-12-18)
+
+Imports now accept 30 eligible JPEGs through three bounded per-file workers. The database batch RPC capacity is raised by a forward migration; source limits, immutable identities, recovery leases and per-photo processing/storage stay unchanged. Metadata requests remain small; no multi-original server request or background-job system is added.
+
+The authenticated Photos page serves one filtered/sorted 30/60/100-row page plus supporting geography/Hotel catalogs. Shared table/grid selection is confined to that page. Immediate inline/bulk mutations use the existing confirmed editor save path and current authenticated RLS client; failures return actual persisted values. Public pages, per-request visibility checks and image delivery are unchanged. See [admin productivity architecture, infrastructure limits, tests and rollout](admin-photo-productivity.md).

@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation';
 import { CityChoice } from './city-choice';
 import { emptyFormState } from '@/lib/admin/form-state';
 import type { CityOption, Country, Hotel } from '@/lib/admin/catalog';
-import { classifyPath, scanFiles, type Classification } from '@/lib/photos/model';
+import { runPhotoQueue } from '@/lib/photos/queue';
+import { MAX_BATCH, classifyPath, scanFiles, type Classification } from '@/lib/photos/model';
 
 type Entry = { id: string; file: File; path: string; classification: Classification | ""; fixed: boolean; status: string; photoId?: string; error?: string };
 export function PhotoImporter({hotels,hotelId,cities,countries}:{hotels:Hotel[];hotelId?:string;cities:CityOption[];countries:Country[]}) {
@@ -30,11 +31,12 @@ export function PhotoImporter({hotels,hotelId,cities,countries}:{hotels:Hotel[];
     if ((context==='travel' && !cityId) || entries.some(entry => !entry.classification)) return;
     running.current=true;
     setBusy(true); setMessage('Starting the import batch…');
-    const current = [...entries];
+    const current = entries.map(entry => ['Imported','Already imported'].includes(entry.status) ? entry : {...entry,status:'Queued',error:undefined});
+    setEntries(current);
     try {
       await api('batch', { id: batchId, source_name: 'Lightroom JPEG export', total: files.length, eligible: entries.length, skipped });
-      for (let index = 0; index < current.length; index++) {
-        const entry = current[index]; if (entry.status === 'Imported' || entry.status === 'Already imported') continue;
+      let pausedReason='';
+      const finished = await runPhotoQueue(current.map((entry,index)=>({entry,index})).filter(({entry})=>!['Imported','Already imported'].includes(entry.status)), async ({entry,index}) => {
         const update = (patch: Partial<Entry>) => { current[index] = { ...current[index], ...patch }; setEntries([...current]); };
         update({ status: 'Reading eligible JPEG…', error: undefined });
         setMessage(`Reading ${index+1} of ${current.length}: ${entry.file.name}`);
@@ -45,7 +47,7 @@ export function PhotoImporter({hotels,hotelId,cities,countries}:{hotels:Hotel[];
           setMessage(`Preparing ${index+1} of ${current.length}: ${entry.file.name}`);
           const prepared = await api('prepare', { id: entry.id, batch_id: batchId, filename: entry.file.name, path: entry.path, classification: entry.classification, city_id: context==='travel'?cityId:null, file_hash: hash, file_size: entry.file.size, context, hotel_id: context==='hotel'?selectedHotel||null:null });
           update({ photoId: prepared.id });
-          if (prepared.existing) { update({ status: 'Already imported' }); continue; }
+          if (prepared.existing) { update({ status: 'Already imported' }); return; }
           update({ status: 'Uploading private source…' });
           setMessage(`Uploading ${index+1} of ${current.length}: ${entry.file.name}`);
           try {
@@ -66,9 +68,10 @@ export function PhotoImporter({hotels,hotelId,cities,countries}:{hotels:Hotel[];
           update({ status: 'Failed', error: error instanceof Error ? error.message : 'Unable to confirm import.' });
           // A timed-out server request can still commit. Pause instead of queueing
           // more uploads or declaring the batch finished while its state is uncertain.
-          if(error instanceof ImportWaitError){setMessage(error.message);return;}
+          if(error instanceof ImportWaitError){pausedReason=error.message;return false;}
         }
-      }
+      });
+      if (!finished) {setMessage(pausedReason || 'Import paused. Check Recent import status before retrying.');return;}
       setMessage('Finishing the batch…');
       await api('finish', { id: batchId, failed: current.some((entry) => entry.status === 'Failed') });
       setMessage(`${current.filter((entry) => entry.status === 'Imported').length} imported; ${current.filter((entry) => entry.status === 'Already imported').length} already existed; ${current.filter((entry) => entry.status === 'Failed').length} failed. New Photos are Draft. Refresh status after uncertain network failures.`);
@@ -76,7 +79,7 @@ export function PhotoImporter({hotels,hotelId,cities,countries}:{hotels:Hotel[];
     finally { running.current=false; setBusy(false); router.refresh(); }
   }
   return <section className="editor">
-    <p>Import at most 10 Lightroom-exported sRGB JPEGs, full-resolution, up to 80 megapixels and 25 MiB each. Sources remain private; every new Photo is Draft.</p>
+    <p>Import at most {MAX_BATCH} Lightroom-exported sRGB JPEGs, full-resolution, up to 80 megapixels and 25 MiB each. Sources remain private; every new Photo is Draft.</p>
     <p>Choose the export root folder to retain <strong>01 Nice / 02 Record Shots / 03 Personal</strong> paths. Personal is skipped before file contents are read. Classify loose files together in the table below.</p>
     {hotelId && <p><strong>Hotel: {hotels.find(h=>h.id===hotelId)?.name}</strong> · Photos will be assigned to this Hotel.</p>}
     <div className="field"><label htmlFor="import-context">Photo context</label><select id="import-context" disabled={!!hotelId||busy||entries.some(e=>e.photoId||e.status!=='Ready')} value={context} onChange={e=>setContext(e.target.value)}><option value="travel">Travel</option><option value="hotel">Hotel</option></select></div>
@@ -103,8 +106,9 @@ export function PhotoImporter({hotels,hotelId,cities,countries}:{hotels:Hotel[];
         }}><option value="">Choose</option><option value="nice">Nice</option><option value="record">Record</option></select>}</td>
         <td>{entry.status}{entry.photoId && ['Imported','Already imported'].includes(entry.status) && <> · <Link prefetch={false} href={`/admin/photos/${entry.photoId}`}>Edit Photo</Link></>}{entry.error && <p className="error">{entry.error}</p>}</td></tr>)}</tbody>
       </table></div></section>}
+    {entries.length > 0 && <div aria-label="Batch progress"><progress max={entries.length} value={entries.filter(e=>['Imported','Already imported','Failed'].includes(e.status)).length} /><p>{entries.filter(e=>['Imported','Already imported'].includes(e.status)).length} completed · {entries.filter(e=>e.status==='Failed').length} failed · {entries.filter(e=>['Ready','Queued'].includes(e.status)).length} queued · {entries.filter(e=>!['Ready','Queued','Imported','Already imported','Failed'].includes(e.status)).length} processing</p></div>}
     {message && <p role="status" aria-live="polite">{message}</p>}
-    <button type="button" disabled={busy || !entries.length || (context==='travel' && !cityId) || entries.some(entry => !entry.classification) || !!errors.length || (needsConfirmation && !confirmed)} onClick={run}>{busy ? 'Importing one photo at a time…' : 'Import / retry failed files'}</button>
+    <button type="button" disabled={busy || !entries.length || (context==='travel' && !cityId) || entries.some(entry => !entry.classification) || !!errors.length || (needsConfirmation && !confirmed)} onClick={run}>{busy ? 'Importing up to three photos at a time…' : 'Import / retry failed files'}</button>
     <p className="hint">Do not close the page during upload. A lost response does not prove failure; use the import status below. Retrying identical bytes reuses their existing request/Photo, never replaces it.</p>
     <button disabled={busy} onClick={async () => {
       try { const response = await fetch('/admin/photos/storage'); const result = await response.json(); setMessage(result.message ?? result.error ?? 'Connectivity could not be confirmed.'); } catch { setMessage('Unable to check R2 connectivity.'); }

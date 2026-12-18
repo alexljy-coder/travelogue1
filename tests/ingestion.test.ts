@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import type { PGlite } from '@electric-sql/pglite';
 import { asRole, createTestDatabase } from './database';
 import { createIngestion, type ImportRepository, type ImportItem, type Photo, type PhotoStorage } from '../src/lib/photos/ingestion';
+import { runPhotoQueue } from '../src/lib/photos/queue';
 import { objectKey, variants, type PrepareInput } from '../src/lib/photos/model';
 
 let db: PGlite; let source: Buffer;
@@ -36,10 +37,11 @@ function repo(): ImportRepository {
   };
 }
 class FakeR2 implements PhotoStorage {
+  constructor(private readonly sourceBytes?:Buffer) {}
   objects = new Map<string,Buffer>(); sessions = new Map<string,string>(); putCount = 0;
   failPutAt = 0; failCleanup = false; cleanups = 0;
   async createUpload(id: string) { const uploadId = randomUUID(); this.sessions.set(id,uploadId); return { uploadId, url: 'https://synthetic-upload.invalid/one-part' }; }
-  async completeUpload(id: string, uploadId: string) { assert.equal(this.sessions.get(id),uploadId); this.sessions.delete(id); this.objects.set(objectKey(id,'source'),source); }
+  async completeUpload(id: string, uploadId: string) { assert.equal(this.sessions.get(id),uploadId); this.sessions.delete(id); this.objects.set(objectKey(id,'source'),this.sourceBytes??source); }
   async readSource(id: string) { return this.objects.get(objectKey(id,'source'))!; }
   async putDerivative(id: string, variant: 'large'|'medium'|'thumbnail'|'tiny', bytes: Buffer) {
     this.putCount++; if (this.putCount===this.failPutAt) throw new Error('Synthetic upload failure.'); this.objects.set(objectKey(id,variant),bytes);
@@ -181,7 +183,7 @@ test('new RPCs and import state reject anonymous and unrelated authenticated use
   });
 });
 test('batch cap, request identity, metadata constraints and Record classification are enforced', async () => owner(async () => {
-  const batch=randomUUID(); await assert.rejects(db.query("select public.admin_create_import_batch($1,'x',11,11,0)",[batch]));
+  const batch=randomUUID(); await assert.rejects(db.query("select public.admin_create_import_batch($1,'x',31,31,0)",[batch]));
   const data=await input(); await assert.rejects(db.query("select public.admin_create_import_batch($1,'different',1,1,0)",[data.batch_id]));
   const repository=repo(); const service=createIngestion(repository,new FakeR2());
   const prepared=await service.prepare({ ...data,classification:'record',path:'02 Record Shots/synthetic.jpg' }); if (prepared.existing) throw new Error('Unexpected duplicate.');
@@ -228,3 +230,26 @@ test('one city persists for a mixed JPEG batch, rejects reassignment on retry an
     assert.equal((await db.query("select id from public.photos where trip_id is null and context='travel'")).rows.length,1);
   });
 });
+
+
+test('thirty mixed City-assigned JPEGs complete through the real ledger/Sharp pipeline with partial failure retry',async()=>owner(async()=>{
+ const batch= randomUUID(),city='20000000-0000-4000-8000-000000000001';
+ await db.query("select public.admin_create_import_batch($1,'Thirty JPEGs',30,30,0)",[batch]);
+ const jobs=await Promise.all(Array.from({length:30},async(_,n)=>{
+  const bytes=await sharp({create:{width:64,height:32,channels:3,background:{r:n*7,g:100,b:50}}}).jpeg().toBuffer();
+  const storage=new FakeR2(bytes);if(n===9)storage.failPutAt=2;
+  const data:PrepareInput={id:randomUUID(),batch_id:batch,filename:`batch-${n}.jpg`,path:n%2?'02 Record Shots/record.jpg':'01 Nice/nice.jpg',classification:n%2?'record':'nice',city_id:city,context:'travel',file_hash:createHash('sha256').update(bytes).digest('hex'),file_size:bytes.length};
+  return {data,storage,service:createIngestion(repo(),storage)};
+ }));
+ const successes=new Set<string>(),failed:typeof jobs=[];
+ await runPhotoQueue(jobs,async job=>{try{const prepared=await job.service.prepare(job.data);assert.equal(prepared.existing,false);if(!prepared.existing)await job.service.process(prepared.id,prepared.token);successes.add(job.data.id);}catch{failed.push(job);}});
+ assert.equal(successes.size,29);assert.equal(failed.length,1);assert.equal(failed[0].storage.objects.size,0);
+ failed[0].storage.failPutAt=0;
+ await runPhotoQueue(failed,async job=>{const prepared=await job.service.prepare(job.data);if(!prepared.existing)await job.service.process(prepared.id,prepared.token);successes.add(job.data.id);});
+ assert.equal(successes.size,30);
+ for(const job of jobs){assert.equal(job.storage.objects.size,5);assert.deepEqual(await job.service.prepare(job.data),{id:job.data.id,existing:true});}
+ const rows=(await db.query<{city_id:string;status:string;classification:string}>('select city_id,status,classification from public.photos where import_batch_id=$1',[batch])).rows;
+ assert.equal(rows.length,30);assert.ok(rows.every(p=>p.city_id===city&&p.status==='draft'));assert.equal(rows.filter(p=>p.classification==='record').length,15);
+ await db.query('select public.admin_finish_import_batch($1)',[batch]);
+ assert.equal((await db.query<{imported:number}>('select imported from public.import_batches where id=$1',[batch])).rows[0].imported,30);
+}));

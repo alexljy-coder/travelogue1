@@ -25,6 +25,10 @@ if(process.env.LOCAL_FIXTURE_WORLD==='1'){
   }
  }
 }
+if(process.env.LOCAL_FIXTURE_MANAGER==='1'){
+ for(let n=0;n<65;n++)await db.query("insert into public.photos(id,filename,storage_key,file_hash,width,height,file_size,classification,context,status,processing_status,city_id)values($1::uuid,$2,$1::text,repeat('d',64),800,600,100,'nice','travel','draft','ready',$3)",[
+  `80000000-0000-4000-8000-${String(n).padStart(12,'0')}`,n===0?'manager-unassigned.jpg':`manager-${String(n).padStart(2,'0')}.jpg`,n===0?null:'20000000-0000-4000-8000-000000000001']);
+}
 const transport=createAnonymousFetch(db,[],'sb_publishable_fixture_only');
 const server=createServer(async(req,res)=>{
  try{
@@ -52,9 +56,26 @@ const server=createServer(async(req,res)=>{
    if(!['hotels','photos','countries','cities','trips','import_items','import_batches'].includes(table))throw new Error('Unknown fixture table');
    const select=url.searchParams.get('select')??'*';if(!/^(\*|[a-z_,]+)$/.test(select))throw new Error('Invalid fixture projection');
    const values:string[]=[],where:string[]=[];
-   for(const [key,value] of url.searchParams){if(['select','order','limit','offset'].includes(key))continue;if(!/^[a-z_]+$/.test(key)||!value.startsWith('eq.'))throw new Error('Invalid fixture filter');values.push(value.slice(3));where.push(`${key}=$${values.length}`);}
+   for(const [key,value] of url.searchParams){
+    if(['select','order','limit','offset'].includes(key))continue;
+    if(key==='or'){
+     const parts=[...value.matchAll(/(city_id|hotel_id)\.in\.\(([a-f0-9,-]+)\)/g)];
+     if(!parts.length)throw new Error('Invalid fixture geography');
+     const clauses=parts.map(part=>{const placeholders=part[2].split(',').map(id=>{values.push(id);return '$'+values.length;});return `${part[1]} in (${placeholders.join(',')})`;});
+     where.push('('+clauses.join(' or ')+')');continue;
+    }
+    if(!/^[a-z_]+$/.test(key))throw new Error('Invalid fixture filter');
+    if(value.startsWith('eq.')){values.push(value.slice(3));where.push(`${key}=$${values.length}`);}
+    else if(key==='filename'&&value.startsWith('ilike.')){values.push(value.slice(6));where.push(`filename ilike $${values.length}`);}
+    else throw new Error('Invalid fixture operator');
+   }
    const filter=where.length?' where '+where.join(' and '):'';
-   const rows=await asRole(db,'authenticated',adminId,()=>db.query(`select ${select} from public.${table}${filter} limit ${Number(url.searchParams.get('limit')??500)} offset ${Number(url.searchParams.get('offset')??0)}`,values));
+   const order=(url.searchParams.get('order')??'').split(',').filter(Boolean).map(part=>{
+    const [key,direction,nulls]=part.split('.');if(!/^[a-z_]+$/.test(key)||!['asc','desc'].includes(direction))throw new Error('Invalid fixture ordering');
+    return key+' '+direction+(nulls==='nullslast'?' nulls last':nulls==='nullsfirst'?' nulls first':'');
+   });
+   const sort=order.length?' order by '+order.join(','):'';
+   const rows=await asRole(db,'authenticated',adminId,()=>db.query(`select ${select} from public.${table}${filter}${sort} limit ${Number(url.searchParams.get('limit')??500)} offset ${Number(url.searchParams.get('offset')??0)}`,values));
    const count=await db.query<{n:number}>(`select count(*)::integer n from public.${table}${filter}`,values);
    res.writeHead(200,{'Content-Type':'application/json','Content-Range':`0-${rows.rows.length-1}/${count.rows[0].n}`});res.end(req.method==='HEAD'?'':JSON.stringify(String(req.headers.accept).includes('vnd.pgrst.object')?rows.rows[0]:rows.rows));return;
   }

@@ -1,7 +1,7 @@
 export {legacyDerivativeEdges,derivativeEdges,derivativeSize} from './representations';
 import { z } from 'zod';
 
-export const MAX_BATCH = 10;
+export const MAX_BATCH = 30;
 export const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 export const variants = ['source', 'large', 'medium', 'thumbnail', 'tiny'] as const;
 export type Variant = typeof variants[number];
@@ -53,6 +53,6 @@ export function scanFiles<T extends ScannableFile>(files: T[], fallback?: Classi
     if (!/\.jpe?g$/i.test(file.name) || file.size < 1 || file.size > MAX_SOURCE_BYTES) { errors.push(`${path}: use a JPEG of 25 MiB or less.`); continue; }
     eligible.push({ file, path, classification });
   }
-  if (eligible.length > MAX_BATCH) errors.push(`Select at most ${MAX_BATCH} eligible JPEGs for this proof.`);
+  if (eligible.length > MAX_BATCH) errors.push(`Select at most ${MAX_BATCH} eligible JPEGs per batch.`);
   return { eligible, skipped, errors };
 }

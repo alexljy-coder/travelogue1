@@ -23,7 +23,7 @@ test('Personal files are excluded using metadata only, before any byte reader or
   assert.equal(reads, 0); assert.equal(scan.skipped.length, 1); assert.equal(scan.eligible.length, 1);
   const input = { id: randomUUID(), batch_id: randomUUID(), filename: 'secret.jpg', path: personal.webkitRelativePath, classification: 'nice', file_size: 100, file_hash: 'a'.repeat(64) };
   assert.equal(prepareSchema.safeParse(input).success, false);
-  assert.ok(scanFiles(Array.from({ length: 11 }, (_, i) => ({ name: `${i}.jpg`, size: 100 })), 'nice').errors.length);
+  assert.ok(scanFiles(Array.from({ length: 31 }, (_, i) => ({ name: `${i}.jpg`, size: 100 })), 'nice').errors.length);
 });
 test('R2 keys use only UUID identity and five known representations', () => {
   const id = randomUUID();
