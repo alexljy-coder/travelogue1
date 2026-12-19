@@ -2,7 +2,7 @@
 
 ## Public experience and URLs
 
-`/world` and `/world?view=map` show Map; `/world?view=grid` shows the existing alphabetically ordered, paginated City directory. Native Next Links support shareable URLs and back/forward navigation, with prefetch disabled for view switches. Grid pagination carries `view=grid`. Navigation remains WORLD/SINGAPORE/HOTELS/ABOUT; no Map nav item or homepage redesign.
+`/world` and `/world?view=grid` show the existing alphabetically ordered, paginated City directory. `/world?view=map` explicitly opens Map. The toggle reads Grid / Map. Native Next Links support shareable URLs and back/forward navigation, with prefetch disabled for view switches. Grid pagination carries `view=grid`. Navigation remains WORLD/SINGAPORE/HOTELS/ABOUT; no Map nav item or homepage redesign.
 
 Grid retains its 4:3 covers, Nice/Record fallback, Featured rotations and existing canonical `/world/[countryCode]/[citySlug]` routes. Singapore remains excluded from Grid. Map never fetches Grid covers or photographic previews. WebGL/worker/boundary failures offer a functional Grid link, distinct from a genuine empty archive or failed data query.
 
@@ -42,7 +42,7 @@ Only public representative City points leave the server. No coordinate source, G
 
 Countries = distinct archive Country IDs, including territories exactly as stored. Destinations = distinct eligible City IDs, including SG and missing coordinates. This avoids silently redefining the model around polygons or display markers.
 
-Multiple SG Cities are represented by one Singapore marker, using an existing valid point. Prefer a City named Singapore, then deterministic UUID order among eligible coordinates; do not insert a national centroid or invent a coordinate. Popup/list link is `/singapore`. No valid SG point means no invented marker, but the published destination still contributes to truthful totals. A subtle note explains Singapore grouping and mapped-versus-total coverage. This intentionally means destination count can exceed marker count.
+Multiple SG Cities are represented by one Singapore marker, using an existing valid point. Prefer a City named Singapore, then deterministic UUID order among eligible coordinates; do not insert a national centroid or invent a coordinate. Popup/list link is `/singapore`. No valid SG point means no invented marker, but the published destination still contributes to truthful totals. Singapore grouping remains functional without an explanatory banner. Archive totals remain internal; public counters and mapped-versus-total notices are not rendered. This intentionally means destination count can exceed marker count.
 
 ## Interaction and accessibility
 
@@ -100,3 +100,21 @@ Other limits: the map is deliberately low-detail at high zoom, missing points ar
 - Safari 26.5.2 WebDriver returned Remote Automation disabled. No Safari setting was changed, and neither desktop nor mobile Safari is claimed as verified.
 
 The configured production route suite also passed against the disposable SQL/RLS fixture using `SMOKE_NO_R2_FIXTURE=1`. This switch is **test-only**, restricted to the localhost fixture URL, and expects authorized image requests to fail closed with 503 because no R2 credentials are supplied. Default smoke behavior still requires successful WebP delivery. A probe without the fixture switch correctly failed its image-200 assertion; no live R2 delivery is claimed. This is not an application/deployment environment variable and does not weaken any image route.
+
+
+## World presentation refinement
+
+Grid is the default; invalid/omitted view values fall back to Grid. Map is explicit
+and retains lazy engine/worker/boundary loading, native history, interactions,
+legend/attribution and error fallback. Public country/destination counters and
+missing-coordinate notices (including their CSS containers) are removed. Internal
+map data/statistics remain unchanged; no schema, eligibility, coordinate admin or
+other public-page changes.
+
+Verification: 146/146 automated tests passed; lint, typecheck and production
+build passed. Chromium development and optimized-production browser suites
+passed at 1440/768/390/320px: Grid default/4:3 covers, no initial map engine/
+worker/boundary/data downloads, Grid→Map/history, absent counters/notices,
+country highlighting/clusters/popups/gallery links, Singapore, withdrawal,
+empty/missing-coordinate states and asset/WebGL Grid fallbacks. Safari was
+not re-tested. No hosted migration/deployment or infrastructure changes.

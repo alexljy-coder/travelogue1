@@ -470,3 +470,19 @@ M1.1 production route smoke also passes. Traces confirm zero GeoNames country
 files on homepage/World/map-data routes, versus 246 / 20,010,383 bytes on admin
 routes. No public map download increase. Local fixture/preview servers stopped;
 no production backfill, hosted migration or deployment performed.
+
+
+## World Grid-default presentation refinement
+
+World now defaults to Grid with Grid / Map toggle ordering. Explicit Map URLs
+retain existing functionality. Removed public statistics/missing-coordinate
+notice markup and obsolete statistics CSS. Map engine/worker/boundaries remain
+unloaded in default Grid. No migration, dependency, infrastructure or hosted action.
+
+Verification: 146/146 automated tests passed; lint, typecheck and production
+build passed. Chromium development and optimized-production browser suites
+passed at 1440/768/390/320px: Grid default/4:3 covers, no initial map engine/
+worker/boundary/data downloads, Grid→Map/history, absent counters/notices,
+country highlighting/clusters/popups/gallery links, Singapore, withdrawal,
+empty/missing-coordinate states and asset/WebGL Grid fallbacks. Safari was
+not re-tested. No hosted migration/deployment or infrastructure changes.

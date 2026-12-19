@@ -32,9 +32,6 @@ export function WorldMapPanel({initial}:{initial:WorldMapData}){
  if(unavailable)return <MapFallback message="Map destinations are temporarily unavailable. Please try again or browse the Grid."/>;
  const statistics=data.statistics;
  return <section className="world-map-section" aria-label="World map">
-  <dl className="world-map-stats"><div><dt title="Distinct archive Countries, including territories">Countries</dt><dd>{statistics.countries}</dd></div><div><dt title="Distinct published City records; Singapore markers are grouped">Destinations</dt><dd>{statistics.destinations}</dd></div></dl>
-  {statistics.mappedDestinations<statistics.destinations&&<p className="world-map-note">{statistics.mappedDestinations} of {statistics.destinations} published destinations have coordinates. Their galleries remain available through Grid view or Singapore.</p>}
-  {data.destinations.filter(row=>row.countryCode==='SG').length>1&&<p className="world-map-note">Singapore destinations share one marker linking to the home archive.</p>}
   {!statistics.destinations?<MapFallback message="No published destinations yet."/>:mapFailed?<MapFallback message="The map could not be displayed. Your galleries are available in Grid view."/>:<MapLoadBoundary><Canvas data={data} onFailure={()=>setMapFailed(true)}/></MapLoadBoundary>}
  </section>;
 }
