@@ -151,3 +151,18 @@
 .world-map-destinations li button{margin-left:1rem;background:transparent;border:0;font-size:.75rem;text-decoration:underline}
 .world-map-fallback{padding:2rem 0;line-height:1.7}
 @media(max-width:600px){.world-map-canvas{height:65svh;min-height:420px;max-height:680px}.world-map-canvas .maplibregl-popup{max-width:calc(100vw - 64px)!important}}
+
+/* Homepage reuses the World map, with a smaller frame and reserved loading space. */
+.homepage-map{--homepage-map-height:470px;min-height:calc(var(--homepage-map-height) + 10rem)}
+.homepage-map .world-map-section{min-height:inherit}
+.homepage-map .world-map-loading{min-height:inherit;display:grid;place-items:center;color:#615d56;font-size:.85rem}
+.homepage-map .world-map-canvas{height:var(--homepage-map-height);min-height:0;max-height:none}
+.homepage-map .world-map-toolbar{margin:0 0 .5rem}
+.homepage-map .world-map-note,.homepage-map .world-map-attribution{margin:.5rem 0}
+.homepage-map .world-map-destinations{margin-top:.75rem}
+.archive-home .homepage-map + section .archive-section-heading{margin-top:1.5rem}
+@media(max-width:1000px){.homepage-map{--homepage-map-height:400px}}
+@media(max-width:600px){.homepage-map{--homepage-map-height:320px;min-height:calc(var(--homepage-map-height) + 12.5rem)}}
+.homepage-map:has(.world-map-fallback){min-height:0}
+.homepage-map .world-map-fallback{padding:.75rem 0;font-size:.85rem}
+@media(max-width:380px){.homepage-map{min-height:calc(var(--homepage-map-height) + 15rem)}}

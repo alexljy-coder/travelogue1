@@ -10,8 +10,8 @@ class MapLoadBoundary extends Component<{children:ReactNode},{failed:boolean}>{
  static getDerivedStateFromError(){return {failed:true};}
  render(){return this.state.failed?<MapFallback message="The map could not be loaded. Your galleries remain available."/>:this.props.children;}
 }
-export function WorldMapPanel({initial}:{initial:WorldMapData}){
- const [data,setData]=useState(initial),[unavailable,setUnavailable]=useState(false),[mapFailed,setMapFailed]=useState(false);
+export function WorldMapPanel({initial}:{initial?:WorldMapData}){
+ const [data,setData]=useState<WorldMapData|null>(initial??null),[unavailable,setUnavailable]=useState(false),[mapFailed,setMapFailed]=useState(false);
  useEffect(()=>{
   const controller=new AbortController();let disposed=false,pending=false;
   const refresh=async()=>{
@@ -26,10 +26,12 @@ export function WorldMapPanel({initial}:{initial:WorldMapData}){
   // Fresh read on entry/back restoration as well as focus. No shared public cache.
   void refresh();const timer=setInterval(()=>void refresh(),30000);
   const visible=()=>{if(document.visibilityState==='visible')void refresh();};
-  window.addEventListener('focus',visible);window.addEventListener('pageshow',visible);document.addEventListener('visibilitychange',visible);
-  return()=>{disposed=true;controller.abort();clearInterval(timer);window.removeEventListener('focus',visible);window.removeEventListener('pageshow',visible);document.removeEventListener('visibilitychange',visible);};
+  const restored=(event:PageTransitionEvent)=>{if(event.persisted)visible();};
+  window.addEventListener('focus',visible);window.addEventListener('pageshow',restored);document.addEventListener('visibilitychange',visible);
+  return()=>{disposed=true;controller.abort();clearInterval(timer);window.removeEventListener('focus',visible);window.removeEventListener('pageshow',restored);document.removeEventListener('visibilitychange',visible);};
  },[]);
  if(unavailable)return <MapFallback message="Map destinations are temporarily unavailable. Please try again or browse the Grid."/>;
+ if(!data)return <section className="world-map-section" aria-label="World map"><div className="world-map-loading" role="status">Loading the World map…</div></section>;
  const statistics=data.statistics;
  return <section className="world-map-section" aria-label="World map">
   {!statistics.destinations?<MapFallback message="No published destinations yet."/>:mapFailed?<MapFallback message="The map could not be displayed. Your galleries are available in Grid view."/>:<MapLoadBoundary><Canvas data={data} onFailure={()=>setMapFailed(true)}/></MapLoadBoundary>}

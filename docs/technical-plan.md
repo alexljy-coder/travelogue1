@@ -338,3 +338,16 @@ M1.1 final snapshot: 528,304 records / 246 shards / 20,010,383 gzip bytes
 candidates; genuine ambiguities require selection. Complete automated suite:
 146/146; lint/typecheck/type-drift/build and local geography/World browser
 regressions pass. Hosted lookup latency/memory and Safari remain unverified.
+
+
+## Homepage World Map
+
+The homepage opening photo is replaced with the existing lazy World map.
+Brand/tagline and the existing non-hero Recent selection/query/layout stay
+unchanged. Homepage map data loads once through the existing anonymous no-store
+endpoint after hydration, independently of photo rendering; no duplicate server
+map query or new assets. Homepage-only frame heights/reserved loading space
+keep the layout compact and stable, with discreet Grid fallback on failure.
+World remains Grid-default; Featured covers, publication/privacy and admin remain
+unchanged. No migration/env/dependency/hosted change. See [architecture,
+performance and rollout](homepage-world-map.md).

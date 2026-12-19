@@ -41,7 +41,7 @@ try{
     const r=await context.request.get(base+path,{maxRedirects:0});assert.equal(r.status(),308);assert.equal(r.headers().location,destination);
    }
    for(const path of ['/photos/wc/missing-city','/world/wc/missing-city','/world/not-valid/invalid'])assert.equal((await context.request.get(base+path)).status(),404);
-   await page.goto(base+'/');assert.ok(await page.locator('.archive-home .archive-opening img').count());
+   await page.goto(base+'/');assert.equal(await page.locator('.archive-home .archive-opening').count(),0);assert.equal(await page.locator('.homepage-map').count(),1);await page.locator('#selected-heading').waitFor();
    for(const path of ['/singapore','/hotels','/trips','/trips/published-trip'])assert.equal((await context.request.get(base+path)).status(),200);
   }
   await page.screenshot({path:`/tmp/world-city-${width}.png`,fullPage:true});await context.close();console.log(width+'px layout, city navigation and reduced motion passed');

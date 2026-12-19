@@ -16,14 +16,15 @@ try{
   const js=script=>command('/execute/sync',{script,args:[]});
   const wait=async script=>{for(let n=0;n<100;n++){if(await js(script))return;await delay(300);}throw new Error('Safari page condition timed out.');};
   await command('/window/rect',{width:1440,height:1000});
-  await command('/url',{url:'http://127.0.0.1:3031/world'});
+  await command('/url',{url:'http://127.0.0.1:3031/'});
   await wait('return document.querySelector(".world-map-canvas")?.dataset.mapReady === "true";');
   assert.equal(await js('return document.querySelectorAll(".world-grid").length;'),0);
+  assert.equal(await js('return !!document.querySelector("#selected-heading") && !document.querySelector(".archive-opening");'),true);
   assert.equal(await js('return document.documentElement.scrollWidth <= innerWidth;'),true);
   await writeFile('/tmp/foundalong-safari-map.png',Buffer.from(await command('/screenshot'),'base64'));
-  await js('document.querySelector("a[href=\\"/world?view=grid\\"]").click();return true;');
+  await command('/url',{url:'http://127.0.0.1:3031/world'});
   await wait('return !!document.querySelector(".world-grid");');
   assert.equal(await js('return document.querySelectorAll(".world-map-canvas").length;'),0);
-  console.log('Desktop Safari map rendering, Map/Grid navigation and no-overflow smoke PASSED. Mobile Safari remains unverified.');
+  console.log('Desktop Safari homepage map, Recent photography, default World Grid and no-overflow smoke PASSED. Mobile Safari remains unverified.');
  }
 }finally{if(session)await fetch(`${base}/session/${session}`,{method:'DELETE'}).catch(()=>{});driver.kill('SIGTERM');}

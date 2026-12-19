@@ -486,3 +486,28 @@ worker/boundary/data downloads, Grid→Map/history, absent counters/notices,
 country highlighting/clusters/popups/gallery links, Singapore, withdrawal,
 empty/missing-coordinate states and asset/WebGL Grid fallbacks. Safari was
 not re-tested. No hosted migration/deployment or infrastructure changes.
+
+
+## Homepage World Map
+
+The homepage opening photo is replaced with the existing lazy World map.
+Brand/tagline and the existing non-hero Recent selection/query/layout stay
+unchanged. Homepage map data loads once through the existing anonymous no-store
+endpoint after hydration, independently of photo rendering; no duplicate server
+map query or new assets. Homepage-only frame heights/reserved loading space
+keep the layout compact and stable, with discreet Grid fallback on failure.
+World remains Grid-default; Featured covers, publication/privacy and admin remain
+unchanged. No migration/env/dependency/hosted change. See [architecture,
+performance and rollout](homepage-world-map.md).
+
+
+Verification: 147/147 automated tests passed; lint, typecheck and production
+build passed. Development and optimized-production homepage checks passed at
+1440/768/390/320px (touch-emulated mobile), including stable reserved height,
+Recent before map data, exactly one production initial data request, normal
+scrolling, Singapore/reset/photo links and data/asset/WebGL failure isolation.
+Existing World Map/Grid interactions and Featured rotation suites passed.
+Homepage, World and map-data production traces contain zero admin GeoNames files.
+Safari remains unverified: Remote Automation is disabled; no settings changed.
+Actual iOS Safari and hosted performance remain owner acceptance. All local
+servers stopped; no hosted migration, production-data mutation or deployment.
